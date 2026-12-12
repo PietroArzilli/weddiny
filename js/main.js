@@ -24,7 +24,8 @@
 
   /* Hero: un solo ingresso al caricamento */
   const heroImg = document.querySelector('.hero-media img');
-  const reveal = () => requestAnimationFrame(() => root.classList.add('is-loaded'));
+  // Niente requestAnimationFrame: nelle schede in pausa non parte e la hero resterebbe nascosta
+  const reveal = () => setTimeout(() => root.classList.add('is-loaded'), 30);
   if (heroImg && !heroImg.complete) {
     heroImg.addEventListener('load', reveal, { once: true });
     heroImg.addEventListener('error', reveal, { once: true });
