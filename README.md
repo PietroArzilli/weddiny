@@ -4,6 +4,40 @@ Sito statico: `index.html`, `css/style.css`, `js/main.js` e `assets/`. Si mette 
 
 Logo e foto sono estratti dal deck "Weddiny - Proposta Visual Identity" di Kodama Studio. I loghi sono vettoriali (SVG) e prendono il colore dal CSS.
 
+## Lavorare in locale
+
+Serve solo `git` e `python3`, che su Mac ci sono già. `npm` è comodo ma facoltativo.
+
+```bash
+npm run dev          # avvia il sito su http://localhost:4321 (Ctrl+C per fermarlo)
+npm run aggiorna     # torna su main e scarica gli ultimi aggiornamenti
+```
+
+Senza npm: `python3 -m http.server 4321` dalla cartella del progetto.
+
+## Come si lavora
+
+`main` è sempre la versione buona, quella che si può mettere online. Non si lavora direttamente su `main`.
+
+1. Parti aggiornato: `npm run aggiorna`
+2. Crea un branch per la modifica: `git switch -c testi/hero-definitivi`
+3. Modifica, controlla in locale, poi salva: `git add -A` e `git commit -m "Testi definitivi della hero"`
+4. Carica il branch: `git push -u origin testi/hero-definitivi`
+5. Apri la pull request su GitHub (`gh pr create` oppure dal pulsante che compare sul repo), fai controllare e unisci in `main`
+6. Torna su `main` aggiornato: `npm run aggiorna`
+
+Nomi dei branch: `testi/…`, `design/…`, `fix/…`, `chore/…` (configurazione e manutenzione).
+Messaggi di commit: brevi, in italiano, che dicono cosa cambia ("Aggiunge le testimonianze vere", non "update").
+
+Dopo aver clonato, consigliato una volta sola:
+
+```bash
+git config pull.ff only     # git pull non crea mai merge automatici
+git config fetch.prune true # toglie i branch già cancellati su GitHub
+```
+
+Se poi `git pull` si ferma, vuol dire che hai modifiche locali da salvare o da mettere da parte prima (`git stash`).
+
 ## Da completare
 
 | Cosa | Dove |

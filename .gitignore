@@ -1,1 +1,18 @@
+# Sistema
 .DS_Store
+Thumbs.db
+
+# Editor
+.vscode/
+.idea/
+*.swp
+
+# Dipendenze e build (se un giorno servono)
+node_modules/
+dist/
+
+# Segreti e file locali
+.env
+.env.*
+*.log
+.claude/settings.local.json

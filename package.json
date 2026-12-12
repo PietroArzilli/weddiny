@@ -1,0 +1,10 @@
+{
+  "name": "weddiny",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Landing page Weddiny · Modern wedding club",
+  "scripts": {
+    "dev": "echo 'Weddiny in locale: http://localhost:4321' && python3 -m http.server 4321 --bind 127.0.0.1",
+    "aggiorna": "git switch main && git pull"
+  }
+}
