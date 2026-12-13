@@ -1,0 +1,6 @@
+# File del progetto che non servono online (non vengono pubblicati su Vercel)
+README.md
+.github
+.claude
+.editorconfig
+.env.example
