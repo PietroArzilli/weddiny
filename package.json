@@ -6,7 +6,7 @@
   "description": "Landing page Weddiny · Modern wedding club",
   "scripts": {
     "dev": "echo 'Weddiny in locale: http://localhost:4321' && python3 -m http.server 4321 --bind 127.0.0.1",
-    "dev:api": "npx vercel@latest dev --listen 4321",
+    "dev:api": "npx vercel@latest dev --listen 3000",
     "aggiorna": "git switch main && git pull"
   }
 }

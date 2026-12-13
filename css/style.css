@@ -395,17 +395,38 @@ ol[role="list"] { list-style: none; margin: 0; padding: 0; }
 .cta-copy .section-intro { color: var(--mahogany); }
 
 .signup {
-  display: grid; gap: 16px;
+  display: grid; gap: 24px;
   padding: 32px;
   border-radius: 20px;
   background: var(--paper);
   box-shadow: 0 24px 48px -24px rgb(62 18 14 / 0.28);
 }
-.field { display: grid; gap: 6px; }
+.signup [hidden] { display: none !important; }
+.signup-step { display: grid; gap: 16px; }
+.signup-step--due { padding-top: 24px; border-top: 1px solid var(--line); gap: 20px; }
+.signup-fine { padding-top: 24px; border-top: 1px solid var(--line); }
+.signup-head { display: grid; gap: 6px; }
+.signup-title, .signup-ok-title, .signup-fine-title {
+  font-family: var(--font-serif);
+  font-weight: 400;
+  font-variation-settings: "SOFT" 100, "opsz" 72;
+  font-size: 24px; line-height: 1.2; color: var(--violet);
+  text-wrap: balance;
+}
+.signup-title:focus, .signup-ok-title:focus, .signup-fine-title:focus { outline: none; }
+/* Quando il cursore passa al passo successivo, il titolo non finisce sotto la barra in alto */
+.signup [tabindex="-1"] { scroll-margin-top: calc(var(--nav-h) + 24px); }
+.signup-ok, .signup-fine { display: grid; gap: 12px; }
+.signup-ok-title, .signup-fine-title { font-size: 26px; line-height: 1.25; }
+.signup-ok-text { font-size: 15px; color: var(--ink-2); }
+
+.field-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.field { display: grid; gap: 6px; align-content: start; }
 .field label { font-size: 14px; font-weight: 600; }
+.field-help { font-size: 13px; line-height: 1.45; color: var(--ink-3); }
 .optional { font-weight: 400; color: var(--ink-3); }
-.field input {
-  height: 48px; padding: 0 16px;
+.field input, .field select {
+  width: 100%; height: 48px; padding: 0 16px;
   border-radius: 12px;
   border: 1px solid rgb(62 18 14 / 0.18);
   background: #fff;
@@ -413,22 +434,48 @@ ol[role="list"] { list-style: none; margin: 0; padding: 0; }
   color: var(--ink);
   transition: border-color var(--dur-fast) var(--ease), box-shadow var(--dur-fast) var(--ease);
 }
+.field select {
+  appearance: none; padding-right: 40px; cursor: pointer;
+  background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' fill='none'%3E%3Cpath stroke='%233E120E' stroke-width='1.6' d='m1 1.5 5 5 5-5'/%3E%3C/svg%3E") no-repeat right 16px center;
+}
+.field select:disabled { opacity: 0.5; cursor: not-allowed; }
 .field input::placeholder { color: var(--ink-3); }
-.field input:hover { border-color: rgb(62 18 14 / 0.32); }
-.field input:focus-visible { outline: none; border-color: var(--violet); box-shadow: 0 0 0 3px rgb(107 22 62 / 0.16); }
-.field input[aria-invalid="true"] { border-color: var(--red); }
+.field input:hover, .field select:hover:not(:disabled) { border-color: rgb(62 18 14 / 0.32); }
+.field input:focus-visible, .field select:focus-visible { outline: none; border-color: var(--violet); box-shadow: 0 0 0 3px rgb(107 22 62 / 0.16); }
+.field input[aria-invalid="true"], .field select[aria-invalid="true"] { border-color: var(--red); }
+
+.group { display: grid; gap: 10px; margin: 0; padding: 0; border: 0; min-width: 0; }
+.group legend { padding: 0; margin-bottom: 10px; font-size: 14px; font-weight: 600; }
+.group legend .optional { margin-left: 4px; }
+
+/* Scelte a pillola: radio o checkbox nascosti, si vede l'etichetta */
+.pills { display: flex; flex-wrap: wrap; gap: 8px; }
+.pill { position: relative; cursor: pointer; }
+.pill input { position: absolute; inset: 0; opacity: 0; margin: 0; cursor: pointer; }
+.pill span {
+  display: inline-flex; align-items: center; min-height: 40px; padding: 0 16px;
+  border-radius: 20px; border: 1px solid rgb(62 18 14 / 0.18); background: #fff;
+  font-size: 14px; font-weight: 500; color: var(--ink);
+  transition: background-color var(--dur-fast) var(--ease), border-color var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease);
+}
+.pill:hover span { border-color: rgb(62 18 14 / 0.32); }
+.pill input:checked + span { background: var(--violet); border-color: var(--violet); color: var(--paper); }
+.pill input:focus-visible + span { outline: 2px solid var(--violet); outline-offset: 2px; }
+
 .check { display: grid; grid-template-columns: 20px 1fr; gap: 12px; align-items: start; font-size: 14px; line-height: 1.45; color: var(--ink-2); cursor: pointer; }
 .check input { width: 18px; height: 18px; margin: 1px 0 0; accent-color: var(--violet); }
+.check .optional { white-space: nowrap; }
 .check.is-invalid { color: #B3202B; }
 .signup .btn { margin-top: 8px; }
+.signup-actions { display: grid; gap: 4px; }
+.signup-actions .btn--link { margin-top: 0; color: var(--ink-2); text-decoration: underline; text-underline-offset: 3px; }
+.signup-actions .btn--link:hover { color: var(--violet); }
 .form-status { min-height: 1.4em; font-size: 14px; color: var(--ink-2); }
+.form-status:empty { min-height: 0; }
 .form-status.is-error { color: #B3202B; }
-.signup.is-done .field, .signup.is-done .check, .signup.is-done .btn { display: none; }
-.signup.is-done .form-status {
-  font-family: var(--font-serif);
-  font-variation-settings: "SOFT" 100, "opsz" 72;
-  font-size: 26px; line-height: 1.25; color: var(--violet);
-}
+
+/* Campo trappola per lo spam: fuori dallo schermo, non display:none (alcuni bot lo riconoscono) */
+.hp { position: absolute; left: -10000px; width: 1px; height: 1px; overflow: hidden; }
 
 /* ---------- Footer ---------- */
 .footer { background: var(--mahogany); color: var(--almond); padding-block: clamp(72px, 9vw, 120px) 32px; margin-top: var(--gutter); }
@@ -539,6 +586,7 @@ ol[role="list"] { list-style: none; margin: 0; padding: 0; }
   .cta-inner { padding: 48px 16px 200px; }
   .cta-bg { object-position: 50% 82%; }
   .signup { padding: 24px; }
+  .field-row { gap: 10px; }
   .footer-cols { grid-template-columns: 1fr 1fr; }
   .footer-bottom a { margin-left: 16px; }
 }
