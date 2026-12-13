@@ -179,12 +179,12 @@
           <li class="step" data-reveal>
             <span class="step-num">1</span>
             <h3>Vi iscrivete</h3>
-            <p>Nome, email e, se l'avete già fissata, la data del matrimonio. Un minuto, non di più.</p>
+            <p>Nome, cognome, email e telefono, e il book arriva in omaggio. Se volete, due righe sul matrimonio per farvi aiutare dal nostro concierge. Un minuto, non di più.</p>
           </li>
           <li class="step" data-reveal>
             <span class="step-num">2</span>
             <h3>Ricevete la lettera del club</h3>
-            <p data-segnaposto="Confermare frequenza e contenuto della newsletter">Ogni settimana, quello che serve in base a quanto manca al grande giorno.</p>
+            <p>Una volta al mese, quello che serve in base a quanto manca al grande giorno.</p>
           </li>
           <li class="step" data-reveal>
             <span class="step-num">3</span>
@@ -246,27 +246,134 @@
             <p class="section-intro" data-reveal>Guide, scadenze e storie vere, direttamente nella vostra casella di posta. Vi potete cancellare quando volete.</p>
           </div>
 
-          <!-- FORM_ENDPOINT: incolla in data-endpoint l'URL del tuo servizio (Brevo, Mailchimp, Formspree…). Vuoto = invio simulato. -->
-          <form class="signup" data-signup data-endpoint="" novalidate data-reveal>
-            <div class="field">
-              <label for="f-nome">Nome</label>
-              <input id="f-nome" name="nome" type="text" autocomplete="given-name" placeholder="Giulia…" required>
+          <!--
+            FORM DEL CLUB in due passi. I dati vanno a /api/iscrizione (api/iscrizione.js), che li passa a Brevo.
+            Fasce, stili e regola calda/tiepida: js/regole.js. Consegna del PDF: costante CONSEGNA_PDF in js/main.js.
+          -->
+          <div class="signup" data-signup data-endpoint="/api/iscrizione" data-reveal>
+
+            <!-- PASSO 1 · obbligatorio -->
+            <form class="signup-step" data-passo="1" novalidate aria-labelledby="passo1-title">
+              <h3 class="signup-title" id="passo1-title">Iscrivetevi e ricevete il book in omaggio</h3>
+              <div class="field-row">
+                <div class="field">
+                  <label for="f-nome">Nome</label>
+                  <input id="f-nome" name="nome" type="text" autocomplete="given-name" maxlength="60" placeholder="Giulia…" required>
+                </div>
+                <div class="field">
+                  <label for="f-cognome">Cognome</label>
+                  <input id="f-cognome" name="cognome" type="text" autocomplete="family-name" maxlength="60" placeholder="Rossi…" required>
+                </div>
+              </div>
+              <div class="field">
+                <label for="f-email">Email</label>
+                <input id="f-email" name="email" type="email" autocomplete="email" inputmode="email" spellcheck="false" maxlength="254" placeholder="giulia@esempio.it…" required>
+              </div>
+              <div class="field">
+                <label for="f-telefono">Telefono</label>
+                <input id="f-telefono" name="telefono" type="tel" autocomplete="tel" inputmode="tel" maxlength="20" placeholder="333 123 4567…" aria-describedby="f-telefono-aiuto" required>
+                <p class="field-help" id="f-telefono-aiuto">Se è un numero estero, scrivete anche il prefisso (es. +41).</p>
+              </div>
+
+              <!-- Campo trappola per lo spam: nascosto alle persone, lasciarlo vuoto -->
+              <div class="hp" aria-hidden="true">
+                <label for="f-sito">Sito web</label>
+                <input id="f-sito" name="sito" type="text" tabindex="-1" autocomplete="off">
+              </div>
+
+              <!-- PRIVACY: quando ci sono i documenti di iubenda, sostituisci #privacy con il link dell'informativa -->
+              <label class="check">
+                <input type="checkbox" name="privacy" required>
+                <span>Ho letto l'<a href="#privacy">informativa privacy</a> e sono d'accordo che usiate i miei dati per iscrivermi al club e mandarmi il book.</span>
+              </label>
+              <label class="check">
+                <input type="checkbox" name="newsletter">
+                <span>Sì, mandatemi anche la mail del club: una volta al mese, e mi cancello quando voglio. <span class="optional">Facoltativo</span></span>
+              </label>
+              <button class="btn btn--primary btn--block" type="submit">Entra nel club</button>
+              <p class="form-status" role="status" aria-live="polite" data-status></p>
+            </form>
+
+            <!-- CONFERMA DEL PASSO 1 e consegna del book (resta visibile fino alla fine) -->
+            <div class="signup-ok" data-conferma hidden>
+              <p class="signup-ok-title" tabindex="-1" data-conferma-titolo></p>
+              <p class="signup-ok-text" data-conferma-pdf-email>Il book è in arrivo: controllate la posta, anche nella cartella spam.</p>
+              <!-- PDF: metti il file vero in assets/pdf/ con questo nome e togli data-segnaposto -->
+              <a class="btn btn--primary btn--block" href="assets/pdf/weddiny-book.pdf" download data-conferma-pdf-download data-segnaposto="Book da sostituire">Scarica il book</a>
             </div>
-            <div class="field">
-              <label for="f-email">Email</label>
-              <input id="f-email" name="email" type="email" autocomplete="email" inputmode="email" spellcheck="false" placeholder="giulia@esempio.it…" required>
+
+            <!-- PASSO 2 · facoltativo, per chi vuole una mano dal concierge -->
+            <form class="signup-step signup-step--due" data-passo="2" novalidate aria-labelledby="passo2-title" hidden>
+              <div class="signup-head">
+                <h3 class="signup-title" id="passo2-title" tabindex="-1">Volete una mano con l'organizzazione?</h3>
+                <p class="field-help">Raccontateci qualcosa del vostro matrimonio: se possiamo aiutarvi, il nostro concierge vi chiama entro 48 ore.</p>
+              </div>
+
+              <fieldset class="group">
+                <legend>Data del matrimonio</legend>
+                <div class="field-row">
+                  <div class="field">
+                    <label for="f-mese" class="sr-only">Mese</label>
+                    <select id="f-mese" name="mese" data-mesi>
+                      <option value="">Mese</option>
+                    </select>
+                  </div>
+                  <div class="field">
+                    <label for="f-anno" class="sr-only">Anno</label>
+                    <select id="f-anno" name="anno" data-anni>
+                      <option value="">Anno</option>
+                    </select>
+                  </div>
+                </div>
+                <label class="check">
+                  <input type="checkbox" name="data_non_decisa" data-non-decisa>
+                  <span>Non l'abbiamo ancora decisa</span>
+                </label>
+              </fieldset>
+
+              <div class="field">
+                <label for="f-citta">Città o zona</label>
+                <input id="f-citta" name="citta" type="text" autocomplete="off" maxlength="80" placeholder="Lago di Como, Puglia…">
+              </div>
+
+              <fieldset class="group">
+                <legend>Quanti invitati?</legend>
+                <div class="pills" data-opzioni="invitati" data-tipo="radio"></div>
+              </fieldset>
+
+              <fieldset class="group">
+                <legend>Budget</legend>
+                <div class="pills" data-opzioni="budget" data-tipo="radio"></div>
+              </fieldset>
+
+              <fieldset class="group">
+                <legend>Location</legend>
+                <div class="pills" data-opzioni="location" data-tipo="radio"></div>
+              </fieldset>
+
+              <fieldset class="group">
+                <legend>Che stile vi piace? <span class="optional">Anche più di uno</span></legend>
+                <div class="pills" data-opzioni="stili" data-tipo="checkbox"></div>
+              </fieldset>
+
+              <label class="check">
+                <input type="checkbox" name="concierge" required>
+                <span>Va bene, il concierge di Weddiny può chiamarmi o scrivermi su WhatsApp al numero che ho lasciato, per aiutarci con l'organizzazione.</span>
+              </label>
+
+              <div class="signup-actions">
+                <button class="btn btn--primary btn--block" type="submit">Mandate i dettagli</button>
+                <button class="btn btn--link btn--block" type="button" data-salta>Salta, va bene così</button>
+              </div>
+              <p class="form-status" role="status" aria-live="polite" data-status></p>
+            </form>
+
+            <!-- RINGRAZIAMENTO -->
+            <div class="signup-fine" data-fine hidden>
+              <p class="signup-fine-title" tabindex="-1" data-fine-titolo></p>
+              <p class="signup-ok-text" data-fine-testo></p>
             </div>
-            <div class="field">
-              <label for="f-data">Data del matrimonio <span class="optional">facoltativa</span></label>
-              <input id="f-data" name="data_matrimonio" type="month" min="2026-01">
-            </div>
-            <label class="check">
-              <input type="checkbox" name="privacy" required>
-              <span>Ho letto l'<a href="#privacy">informativa privacy</a> e accetto di ricevere le email del club</span>
-            </label>
-            <button class="btn btn--primary btn--block" type="submit">Entra nel club</button>
-            <p class="form-status" role="status" aria-live="polite" data-status></p>
-          </form>
+          </div>
         </div>
       </div>
     </section>
@@ -294,12 +401,17 @@
       </div>
       <div class="footer-bottom">
         <p>© <span data-year>2026</span> Weddiny · Modern wedding club</p>
+        <!--
+          IUBENDA: quando avrai i documenti, sostituisci #privacy e #cookie con i link di iubenda
+          (es. https://www.iubenda.com/privacy-policy/CODICE e .../cookie-policy), anche nel form del club.
+          Lo script di iubenda per il banner dei cookie va prima di </head>: serve anche per Meta Pixel.
+        -->
         <p><a href="#privacy" id="privacy">Privacy</a> <a href="#cookie">Cookie</a></p>
       </div>
     </div>
   </footer>
 
   <script src="https://unpkg.com/lenis@1.3.26/dist/lenis.min.js"></script>
-  <script src="js/main.js"></script>
+  <script type="module" src="js/main.js"></script>
 </body>
 </html>
