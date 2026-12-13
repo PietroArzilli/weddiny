@@ -17,3 +17,6 @@ dist/
 !.env.example
 *.log
 .claude/settings.local.json
+
+# Vercel (cartella creata da "vercel link")
+.vercel
