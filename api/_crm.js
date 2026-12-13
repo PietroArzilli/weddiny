@@ -154,6 +154,9 @@ export async function salvaDettagli(email, d, tipo) {
   // Data: Brevo vuole AAAA-MM-GG. Usiamo il giorno 1 del mese scelto. Se non è decisa non la tocchiamo.
   if (d.dataMatrimonio) attributi[ATTRIBUTI.dataMatrimonio] = `${d.dataMatrimonio}-01`;
 
+  // Le risposte lasciate vuote non cancellano quelle già salvate
+  Object.keys(attributi).forEach((k) => { if (attributi[k] === '') delete attributi[k]; });
+
   const corpo = { attributes: attributi };
   if (calde) corpo[tipo === 'calda' ? 'listIds' : 'unlinkListIds'] = [calde];
 
