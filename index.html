@@ -10,6 +10,8 @@
   <link rel="icon" href="assets/logo/favicon.svg" type="image/svg+xml">
   <script>document.documentElement.classList.add('js')</script>
 
+  <!-- Ramo demo: anteprima per il cliente, fuori da Google e con invio del form simulato -->
+  <meta name="robots" content="noindex, nofollow">
   <meta property="og:type" content="website">
   <meta property="og:title" content="Weddiny · Modern wedding club">
   <meta property="og:description" content="Dovrai solo dire Lo voglio. A tutto il resto pensiamo noi.">
@@ -250,7 +252,7 @@
             FORM DEL CLUB in due passi. I dati vanno a /api/iscrizione (api/iscrizione.js), che li passa a Brevo.
             Fasce, stili e regola calda/tiepida: js/regole.js. Consegna del PDF: costante CONSEGNA_PDF in js/main.js.
           -->
-          <div class="signup" data-signup data-endpoint="/api/iscrizione" data-reveal>
+          <div class="signup" data-signup data-endpoint="" data-reveal>
 
             <!-- PASSO 1 · obbligatorio -->
             <form class="signup-step" data-passo="1" novalidate aria-labelledby="passo1-title">
