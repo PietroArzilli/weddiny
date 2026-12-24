@@ -15,7 +15,7 @@
   BREVO_API_KEY            chiave API v3. Se manca, l'invio è solo simulato (lavoro in locale).
   BREVO_LISTA_ISCRITTI     id numerico della lista "Iscritti" (tutti)
   BREVO_LISTA_CALDE        id numerico della lista "Calde"
-  BREVO_LISTA_NEWSLETTER   id numerico della lista "Newsletter" (solo con consenso alla mail mensile)
+  BREVO_LISTA_NEWSLETTER   id numerico della lista "Newsletter" (solo con consenso a consigli e proposte via email)
 */
 
 const BREVO_API = 'https://api.brevo.com/v3';
@@ -38,7 +38,8 @@ const ATTRIBUTI = {
   budget: 'BUDGET',                          // testo
   location: 'LOCATION',                      // testo
   stile: 'STILE',                            // testo, stili separati da virgola
-  consensoConcierge: 'CONSENSO_CONCIERGE',   // sì/no
+  consensoConcierge: 'CONSENSO_CONCIERGE',   // sì/no: può essere ricontattata
+  consensoFornitori: 'CONSENSO_FORNITORI',   // sì/no: i dati possono andare a location e fornitori
   tipoCoppia: 'TIPO_COPPIA',                 // testo: "calda" o "tiepida"
 };
 
@@ -135,7 +136,7 @@ export async function salvaIscrizione(c) {
  *
  * @param {string} email
  * @param {{dataMatrimonio:string|null, citta:string, invitati:string, budget:string,
- *          location:string, stili:string[], consensoConcierge:boolean}} d  valori già in etichetta leggibile
+ *          location:string, stili:string[], consensoConcierge:boolean, consensoFornitori:boolean}} d  valori già in etichetta leggibile
  * @param {'calda'|'tiepida'} tipo
  * @returns {Promise<{simulato:boolean}>}
  */
@@ -148,9 +149,11 @@ export async function salvaDettagli(email, d, tipo) {
     [ATTRIBUTI.budget]: d.budget,
     [ATTRIBUTI.location]: d.location,
     [ATTRIBUTI.stile]: d.stili.join(', '),
-    [ATTRIBUTI.consensoConcierge]: d.consensoConcierge,
     [ATTRIBUTI.tipoCoppia]: tipo,
   };
+  // Come per la newsletter: chi non spunta non cancella un sì dato in passato
+  if (d.consensoConcierge) attributi[ATTRIBUTI.consensoConcierge] = true;
+  if (d.consensoFornitori) attributi[ATTRIBUTI.consensoFornitori] = true;
   // Data: Brevo vuole AAAA-MM-GG. Usiamo il giorno 1 del mese scelto. Se non è decisa non la tocchiamo.
   if (d.dataMatrimonio) attributi[ATTRIBUTI.dataMatrimonio] = `${d.dataMatrimonio}-01`;
 

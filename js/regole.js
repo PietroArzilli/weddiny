@@ -55,7 +55,7 @@ export const ANNI_AVANTI = 4;
   1. la data del matrimonio cade entro MESI_CALDA mesi da oggi;
   2. la location NON è già scelta ("la stiamo cercando" oppure "non ancora");
   3. ha indicato una fascia di budget;
-  4. ha dato il consenso a essere ricontattata dal concierge.
+  4. ha dato il consenso a essere ricontattata (casella facoltativa del passo 2).
   In tutti gli altri casi è TIEPIDA, compreso chi salta il passo 2.
 */
 export const MESI_CALDA = 18;

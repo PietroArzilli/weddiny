@@ -2,16 +2,8 @@
 import { OPZIONI, ANNI_AVANTI, EMAIL_VALIDA, normalizzaTelefono } from './regole.js';
 
 (() => {
-  // URL del profilo Instagram: cambialo qui e vale per tutti i link della pagina
+  // URL del profilo Instagram: DA CONFERMARE. Cambialo qui e vale per tutti i link della pagina
   const INSTAGRAM_URL = 'https://www.instagram.com/weddiny/';
-
-  /*
-    CONSEGNA DEL BOOK (PDF in omaggio)
-    'email'    → lo manda Brevo con un'automazione quando il contatto entra nella lista "Iscritti"
-    'download' → dopo il passo 1 compare il pulsante per scaricarlo da assets/pdf/
-    'entrambi' → tutte e due le cose
-  */
-  const CONSEGNA_PDF = 'email';
 
   const root = document.documentElement;
   root.classList.add('js');
@@ -149,7 +141,7 @@ import { OPZIONI, ANNI_AVANTI, EMAIL_VALIDA, normalizzaTelefono } from './regole
     const simula = async (dati) => {
       await new Promise((r) => setTimeout(r, 600));
       console.info('[Weddiny] Server non attivo (npm run dev): invio simulato. Per provare il server usa npm run dev:api', dati);
-      return { ok: true, lasciapassare: 'simulato', richiamo: false };
+      return { ok: true, lasciapassare: 'simulato' };
     };
     const invia = async (dati) => {
       if (!endpoint || SOLO_FILE) return simula(dati);
@@ -214,8 +206,6 @@ import { OPZIONI, ANNI_AVANTI, EMAIL_VALIDA, normalizzaTelefono } from './regole
       nome = valore('nome');
       const titolo = conferma.querySelector('[data-conferma-titolo]');
       titolo.textContent = `Benvenuti nel club, ${nome}.`;
-      conferma.querySelector('[data-conferma-pdf-email]').hidden = CONSEGNA_PDF === 'download';
-      conferma.querySelector('[data-conferma-pdf-download]').hidden = CONSEGNA_PDF === 'email';
       passo2.hidden = false;
       mostra(passo1, conferma, titolo);
     });
@@ -223,12 +213,15 @@ import { OPZIONI, ANNI_AVANTI, EMAIL_VALIDA, normalizzaTelefono } from './regole
     /* Passo 2 */
     const ringrazia = (esito) => {
       const testi = {
-        calda: ['Grazie, ci sentiamo presto.', 'Il nostro concierge vi chiama entro 48 ore al numero che ci avete lasciato.'],
-        inviato: ['Grazie, abbiamo i vostri dettagli.', 'Ci servono per darvi una mano al momento giusto. A presto nel club.'],
-        saltato: ['Tutto pronto, a presto.', 'Se più avanti vi serve una mano con l\'organizzazione, scriveteci su Instagram.'],
+        book: ['Grazie, il book è vostro.', 'Scaricatelo qui sotto e tenetelo a portata di mano.'],
+        inviato: ['Grazie, abbiamo i vostri dettagli.', 'Ci aiutano a capire cosa vi serve. A presto nel club.'],
+        saltato: ['Tutto pronto, a presto.', 'Se più avanti volete raccontarci altro, scriveteci.'],
       };
       const titolo = fine.querySelector('[data-fine-titolo]');
       [titolo.textContent, fine.querySelector('[data-fine-testo]').textContent] = testi[esito];
+      // Il book si sblocca solo con il consenso a essere ricontattati
+      fine.querySelector('[data-book]').hidden = esito !== 'book';
+      conferma.querySelector('[data-conferma-testo]').hidden = true;
       mostra(passo2, fine, titolo);
     };
 
@@ -241,9 +234,11 @@ import { OPZIONI, ANNI_AVANTI, EMAIL_VALIDA, normalizzaTelefono } from './regole
       s.textContent = '';
 
       const f = new FormData(passo2);
-      const concierge = passo2.elements.concierge;
       [mese, anno].forEach((el) => segna(el, false));
-      segna(concierge, false);
+
+      // Nessun campo è obbligatorio, ma un invio del tutto vuoto non serve a niente
+      const vuoto = [...f.values()].every((v) => !v.trim());
+      if (vuoto) return errore(passo2, 'Compilate almeno una risposta, oppure saltate questo passo');
 
       let dataMatrimonio = null;
       if (!nonDecisa.checked && (mese.value || anno.value)) {
@@ -253,9 +248,6 @@ import { OPZIONI, ANNI_AVANTI, EMAIL_VALIDA, normalizzaTelefono } from './regole
         dataMatrimonio = `${anno.value}-${mese.value}`;
         const passata = Number(anno.value) === oggi.getFullYear() && Number(mese.value) < oggi.getMonth() + 1;
         if (passata) return errore(passo2, 'Questa data è già passata: controllate mese e anno', mese);
-      }
-      if (!concierge.checked) {
-        return errore(passo2, 'Per mandarci i dettagli serve il consenso a essere ricontattati. Oppure saltate questo passo', concierge);
       }
 
       occupato(passo2, true, 'Invio in corso…');
@@ -268,14 +260,14 @@ import { OPZIONI, ANNI_AVANTI, EMAIL_VALIDA, normalizzaTelefono } from './regole
         budget: f.get('budget'),
         location: f.get('location'),
         stili: f.getAll('stili'),
-        concierge: true,
+        concierge: f.has('concierge'),
+        fornitori: f.has('fornitori'),
       });
       if (!r.ok) {
         occupato(passo2, false);
-        const campi = { data: mese, concierge };
-        return errore(passo2, r.errore, campi[r.campo]);
+        return errore(passo2, r.errore, r.campo === 'data' ? mese : null);
       }
-      ringrazia(r.richiamo ? 'calda' : 'inviato');
+      ringrazia(f.has('concierge') ? 'book' : 'inviato');
     });
 
     // Mentre si corregge, toglie il rosso dal campo

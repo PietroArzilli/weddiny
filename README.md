@@ -43,18 +43,17 @@ Se poi `git pull` si ferma, vuol dire che hai modifiche locali da salvare o da m
 
 ## Il form del club
 
-Sta nella sezione `#club`. Tutti i pulsanti "Entra nel club" portano lì.
+Sta nella sezione `#club`. I pulsanti "Entra nel club" e "Ricevi il book gratis" portano lì.
 
-1. **Passo 1, obbligatorio**: nome, cognome, email, telefono, consenso privacy e, se vogliono, la mail mensile. Con l'invio il contatto viene salvato su Brevo nella lista "Iscritti" (e in "Newsletter" se hanno spuntato la mail mensile).
-2. **Passo 2, facoltativo**: data, zona, invitati, budget, location, stile e consenso a essere richiamati dal concierge. Aggiorna lo stesso contatto. Se la coppia è calda finisce anche nella lista "Calde". Chi preme "Salta" resta tiepido.
+1. **Passo 1, obbligatorio**: nome, cognome, email, telefono, consenso privacy e, se vogliono, consigli e proposte via email. Con l'invio il contatto viene salvato su Brevo nella lista "Iscritti" (e in "Newsletter" se hanno spuntato la casella delle email).
+2. **Passo 2, facoltativo**: data, zona, invitati, budget, location, stile e due consensi separati: essere ricontattati e passare i dati ai fornitori. Serve a registrare i dati: si salva anche se le due caselle restano vuote, e la pagina non promette nessuna chiamata. Chi accetta di essere ricontattato può scaricare il book, gli altri no. Aggiorna lo stesso contatto. Se la coppia è calda finisce anche nella lista "Calde". Chi preme "Salta" resta tiepido.
 
 Dove si cambia cosa:
 
 | Cosa | Dove |
 |---|---|
 | Fasce (invitati, budget, location), stili, regola calda/tiepida, formato del telefono | `js/regole.js` |
-| Come si consegna il book: `'email'`, `'download'` o `'entrambi'` | `js/main.js`, costante `CONSEGNA_PDF` |
-| Il file del book (per `'download'` ed `'entrambi'`) | `assets/pdf/weddiny-book.pdf`: ora è un segnaposto |
+| Il file del book | `assets/pdf/weddiny-book.pdf`: ora è un segnaposto. Il pulsante compare alla fine, solo con il consenso a essere ricontattati |
 | Nomi degli attributi su Brevo | `api/_crm.js`, oggetto `ATTRIBUTI` |
 | Testi delle caselle e dei messaggi | `index.html` (form) e `js/main.js` (messaggi) |
 
@@ -75,7 +74,7 @@ I nomi dei menu di Brevo possono cambiare un po' da un aggiornamento all'altro: 
    | Nome | Tipo | Cosa contiene |
    |---|---|---|
    | `TELEFONO` | Testo | Il numero in formato internazionale, es. +393331234567 |
-   | `CONSENSO_NEWSLETTER` | Booleano (sì/no) | Ha chiesto la mail mensile |
+   | `CONSENSO_NEWSLETTER` | Booleano (sì/no) | Vuole consigli e proposte via email |
    | `DATA_ISCRIZIONE` | Data | Giorno dell'ultima iscrizione |
    | `DATA_MATRIMONIO` | Data | Sempre il giorno 1 del mese scelto. Vuoto = non ancora decisa |
    | `CITTA` | Testo | Città o zona |
@@ -83,21 +82,14 @@ I nomi dei menu di Brevo possono cambiare un po' da un aggiornamento all'altro: 
    | `BUDGET` | Testo | Es. "15-30.000 €" |
    | `LOCATION` | Testo | "Già scelta", "La stiamo cercando" o "Non ancora" |
    | `STILE` | Testo | Stili separati da virgola |
-   | `CONSENSO_CONCIERGE` | Booleano (sì/no) | Accetta di essere richiamata |
+   | `CONSENSO_CONCIERGE` | Booleano (sì/no) | Accetta di essere ricontattata. Vuoto = non ha spuntato la casella |
+   | `CONSENSO_FORNITORI` | Booleano (sì/no) | Accetta che i dati vadano a location e fornitori. Vuoto = non ha spuntato la casella |
    | `TIPO_COPPIA` | Testo | "calda" o "tiepida" |
 
    Nome e cognome usano gli attributi che Brevo ha già. Di solito si chiamano `FIRSTNAME` e `LASTNAME`, in alcuni account italiani `NOME` e `COGNOME`: guarda come si chiamano nel tuo e, se serve, cambiali in `api/_crm.js`.
 3. **Chiave API** (nome dell'account in alto a destra → SMTP e API → Chiavi API → Genera una nuova chiave). Copiala subito: Brevo la mostra una volta sola. Non scriverla mai nei file del progetto, solo su Vercel e nel tuo `.env` locale.
-4. **Automazione per il book** (serve con `CONSEGNA_PDF = 'email'` o `'entrambi'`):
-   1. Carica il PDF su Brevo (Contenuti → File) oppure in `assets/pdf/` del sito, e copia il link.
-   2. Crea il modello della mail con il link al book (Campagne → Modelli).
-   3. Automazioni → Crea un'automazione → parti da zero.
-   4. Punto di partenza: "Un contatto viene aggiunto a una lista" → lista `Iscritti`.
-   5. Passo successivo: "Invia un'email" → scegli il modello del book.
-   6. Attiva l'automazione e prova iscrivendoti con la tua email.
-
-   Chi era già nella lista e si iscrive di nuovo non riceve il book una seconda volta: l'automazione parte solo quando un contatto entra nella lista.
-5. **Mail mensile**: mandala solo alla lista `Newsletter`, mai a tutti gli `Iscritti`.
+4. **Book**: si scarica dalla pagina, su Brevo non serve nessuna automazione. Non mandarlo in automatico alla lista `Iscritti`: arriverebbe anche a chi non ha accettato di essere ricontattato.
+5. **Mail con consigli e proposte**: mandale solo alla lista `Newsletter`, mai a tutti gli `Iscritti`.
 
 ## Vercel: pubblicare e provare
 
@@ -131,9 +123,9 @@ I link `#privacy` e `#cookie` (footer e form) sono segnaposto: quando avrai i do
 | Cosa | Dove |
 |---|---|
 | URL del profilo Instagram | `js/main.js`, costante `INSTAGRAM_URL` |
-| Liste, attributi, chiave e automazione su Brevo | vedi "Brevo: cosa preparare" |
+| Liste, attributi e chiave su Brevo | vedi "Brevo: cosa preparare" |
 | Collegamento a Vercel e variabili d'ambiente | vedi "Vercel: pubblicare e provare" |
-| Il book in PDF | `assets/pdf/weddiny-book.pdf` (segnaposto) o automazione Brevo |
+| Il book in PDF | `assets/pdf/weddiny-book.pdf` (segnaposto) |
 | Font del brand (Neue Haas Grotesk, New Kansas) | `index.html`, link ai font, e `css/style.css`, variabili `--font-sans` e `--font-serif` |
 | Pagine privacy e cookie (iubenda) | link `#privacy` e `#cookie` nel footer e nel form |
 | Foto in alta risoluzione | `assets/img/`: le immagini vengono dal PDF e la hero è larga 1830 px |
@@ -142,10 +134,10 @@ I link `#privacy` e `#cookie` (footer e form) sono segnaposto: quando avrai i do
 
 Apri la pagina con `?bozza` alla fine dell'indirizzo (es. `index.html?bozza`): i segnaposto vengono evidenziati in rosso.
 
-- Le tre testimonianze di sposi (sezione "Parola di sposi")
-- I tre numeri: follower, sposi nel club, guide pubblicate
+- I testi dei due consensi del passo 2, da verificare con il consulente privacy
 - "Iscrizione gratuita, vi cancellate quando volete" sotto la CTA della hero
-- Il pulsante "Scarica il book" (visibile solo con `CONSEGNA_PDF` su `'download'` o `'entrambi'`)
+- Il pulsante "Scaricate il book" (si vede alla fine del form, dopo aver spuntato il ricontatto)
+- Il link al profilo Instagram: si cambia una volta sola in `js/main.js`, costante `INSTAGRAM_URL`
 - L'email `ciao@weddiny.it` nel footer
 
 ## Font

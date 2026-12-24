@@ -2,8 +2,9 @@
   Weddiny · POST /api/iscrizione (funzione serverless su Vercel)
 
   Riceve i due passi del form del club:
-  - passo 1: nome, cognome, email, telefono, consenso privacy, consenso alla mail mensile
-  - passo 2: dettagli del matrimonio e consenso al concierge (facoltativo)
+  - passo 1: nome, cognome, email, telefono, consenso privacy, consenso a consigli e proposte via email
+  - passo 2 (facoltativo): dettagli del matrimonio, consenso a essere ricontattati, consenso ai fornitori.
+    I dettagli si salvano anche senza consensi.
 
   Controlla i dati, scarta lo spam (campo nascosto "sito"), calcola calda/tiepida
   e passa tutto a api/_crm.js, l'unico file che parla con Brevo.
@@ -67,7 +68,9 @@ async function passo2(b) {
   const email = leggiLasciapassare(b.lasciapassare);
   if (!email) return errore(401, 'La sessione è scaduta. Ricarica la pagina e iscriviti di nuovo');
 
-  if (b.concierge !== true) return errore(422, 'Per mandarci questi dettagli serve il consenso a essere ricontattati', 'concierge');
+  // Facoltativi: vale solo un sì esplicito
+  const consensoConcierge = b.concierge === true;
+  const consensoFornitori = b.fornitori === true;
 
   // Data: 'AAAA-MM' oppure null ("non ancora decisa")
   let dataMatrimonio = null;
@@ -97,7 +100,7 @@ async function passo2(b) {
     dataMatrimonio,
     location: b.location || null,
     budget: b.budget || null,
-    consensoConcierge: true,
+    consensoConcierge,
   });
 
   await salvaDettagli(email, {
@@ -107,11 +110,11 @@ async function passo2(b) {
     budget: budget.valore ?? '',
     location: location.valore ?? '',
     stili,
-    consensoConcierge: true,
+    consensoConcierge,
+    consensoFornitori,
   }, tipo);
 
-  // "richiamo" serve solo a scegliere il messaggio di ringraziamento
-  return risposta(200, { ok: true, richiamo: tipo === 'calda' });
+  return risposta(200, { ok: true });
 }
 
 /* ---------- Ingresso ---------- */
