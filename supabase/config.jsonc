@@ -1,0 +1,38 @@
+{
+  "$schema": "https://supabase.com/schemas/config/v1.json",
+  "project_id": "weddiny",
+
+  // Porte 453xx: così il database locale di Weddiny convive con altri progetti Supabase accesi sullo stesso Mac
+  "api": { "enabled": true, "port": 45321, "schemas": ["public"], "extra_search_path": ["public"], "max_rows": 1000 },
+  "db": {
+    "port": 45322,
+    "shadow_port": 45320,
+    "major_version": 17,
+    "migrations": { "enabled": true },
+    "seed": { "enabled": true, "sql_paths": ["./seed.sql"] }
+  },
+
+  "auth": {
+    "enabled": true,
+    "site_url": "http://127.0.0.1:4322",
+    "jwt_expiry": 3600,
+    // Nessuno si registra da solo: si entra solo con un invito creato dall'area privata
+    "enable_signup": false,
+    "enable_anonymous_sign_ins": false,
+    "minimum_password_length": 10,
+    "email": {
+      "enabled": true,
+      "secure_password_change": true,
+      // I link di invito valgono 24 ore
+      "otp_expiry": 86400
+    }
+  },
+
+  // Non servono a questo progetto
+  "studio": { "enabled": false },
+  "realtime": { "enabled": false },
+  "storage": { "enabled": false },
+  "edge_runtime": { "enabled": false },
+  "analytics": { "enabled": false },
+  "local_smtp": { "enabled": false }
+}

@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Area privata · Weddiny</title>
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="theme-color" content="#FFFBED">
+  <link rel="icon" href="/assets/logo/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght,SOFT,WONK@9..144,300..600,0..100,0..1&family=Inter+Tight:wght@400;500;600;700&display=swap">
+  <link rel="stylesheet" href="/js/vendor/lenis-1.3.26.css">
+  <link rel="stylesheet" href="/css/style.css">
+  <link rel="stylesheet" href="/css/area.css">
+  <!-- Le librerie stanno nel sito, non su un server esterno: qui si vedono dati personali -->
+  <script src="/js/vendor/supabase-2.121.0.js" defer></script>
+  <script src="/js/vendor/lenis-1.3.26.min.js" defer></script>
+  <script src="/js/area.js" type="module"></script>
+</head>
+<body class="area">
+  <noscript><p class="avviso-pagina">Per usare l'area privata serve JavaScript attivo.</p></noscript>
+
+  <!-- ENTRA -->
+  <main class="soglia" data-vista="entra" hidden>
+    <span class="mark mark--full soglia-logo" role="img" aria-label="Weddiny, modern wedding club"></span>
+    <form class="signup soglia-card" data-form="entra" novalidate>
+      <h1 class="signup-title">Area privata</h1>
+      <div class="field">
+        <label for="e-email">Email</label>
+        <input id="e-email" name="email" type="email" autocomplete="username" spellcheck="false" required>
+      </div>
+      <div class="field">
+        <label for="e-password">Password</label>
+        <input id="e-password" name="password" type="password" autocomplete="current-password" required>
+      </div>
+      <button class="btn btn--primary btn--block" type="submit">Entra</button>
+      <p class="form-status" role="status" aria-live="polite" data-stato></p>
+      <p class="field-help">Password dimenticata? Chiedi a una persona del team un nuovo link, dalla sezione Accessi.</p>
+    </form>
+  </main>
+
+  <!-- INVITO o NUOVA PASSWORD: ci si arriva con il link creato in "Accessi" -->
+  <main class="soglia" data-vista="password" hidden>
+    <span class="mark mark--full soglia-logo" role="img" aria-label="Weddiny, modern wedding club"></span>
+    <form class="signup soglia-card" data-form="password" novalidate>
+      <h1 class="signup-title">Scegli la tua password</h1>
+      <div class="field">
+        <label for="p-nuova">Password</label>
+        <input id="p-nuova" name="nuova" type="password" autocomplete="new-password" minlength="10" required aria-describedby="p-aiuto">
+        <p class="field-help" id="p-aiuto">Almeno 10 caratteri.</p>
+      </div>
+      <div class="field">
+        <label for="p-ripeti">Ripeti la password</label>
+        <input id="p-ripeti" name="ripeti" type="password" autocomplete="new-password" required>
+      </div>
+      <button class="btn btn--primary btn--block" type="submit">Salva ed entra</button>
+      <p class="form-status" role="status" aria-live="polite" data-stato></p>
+    </form>
+  </main>
+
+  <!-- AREA -->
+  <div data-vista="area" hidden>
+    <a class="skip" href="#contenuto">Vai al contenuto</a>
+    <header class="barra">
+      <span class="mark mark--sintetico barra-logo" role="img" aria-label="Weddiny"></span>
+      <nav class="barra-nav" aria-label="Sezioni">
+        <button type="button" data-sezione="coppie" aria-current="page">Coppie</button>
+        <button type="button" data-sezione="accessi">Accessi</button>
+      </nav>
+      <div class="barra-io">
+        <span data-io></span>
+        <button type="button" class="testo-btn" data-esci>Esci</button>
+      </div>
+    </header>
+
+    <main id="contenuto" class="area-main">
+      <section data-pannello="coppie" aria-labelledby="t-coppie">
+        <div class="testata">
+          <h1 id="t-coppie" class="area-titolo">Coppie</h1>
+          <button type="button" class="btn btn--sm btn--secondario" data-esporta>Esporta CSV</button>
+        </div>
+
+        <!-- Compare solo se qualche coppia non è arrivata a Brevo -->
+        <div class="avviso-brevo" role="status" data-brevo hidden>
+          <p data-brevo-testo></p>
+          <button type="button" class="testo-btn" data-brevo-riprova>Riprova</button>
+        </div>
+
+        <!-- I numeri sono anche filtri: si cliccano -->
+        <div class="numeri" role="group" aria-label="Filtri rapidi" data-numeri></div>
+
+        <form class="filtri" data-filtri role="search">
+          <div class="field filtri-cerca">
+            <label for="f-cerca">Cerca</label>
+            <input id="f-cerca" name="cerca" type="search" placeholder="Nome, email, telefono o zona…" autocomplete="off" spellcheck="false">
+          </div>
+          <div class="field">
+            <label for="f-quando">Matrimonio</label>
+            <select id="f-quando" name="quando">
+              <option value="">Tutte le date</option>
+              <option value="6">Entro 6 mesi</option>
+              <option value="12">Entro 12 mesi</option>
+              <option value="18">Entro 18 mesi</option>
+              <option value="oltre">Oltre 18 mesi</option>
+              <option value="senza">Data non indicata o non decisa</option>
+              <option value="passato">Già passato</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="f-budget">Budget</label>
+            <select id="f-budget" name="budget"><option value="">Tutti i budget</option></select>
+          </div>
+          <div class="field">
+            <label for="f-stato">Stato</label>
+            <select id="f-stato" name="stato"><option value="">Tutti gli stati</option></select>
+          </div>
+          <div class="field">
+            <label for="f-consenso">Consenso</label>
+            <select id="f-consenso" name="consenso">
+              <option value="">Qualsiasi</option>
+              <option value="consenso_ricontatto">Ok al ricontatto</option>
+              <option value="consenso_email">Ok alle email</option>
+              <option value="consenso_fornitori">Ok ai fornitori</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="f-ordine">Ordina per</label>
+            <select id="f-ordine" name="ordine">
+              <option value="recenti">Iscritte di recente</option>
+              <option value="vicine">Matrimonio più vicino</option>
+            </select>
+          </div>
+        </form>
+
+        <p class="conteggio" role="status" aria-live="polite" data-conteggio></p>
+        <div class="tabella-box" data-lista></div>
+      </section>
+
+      <section data-pannello="accessi" aria-labelledby="t-accessi" hidden>
+        <div class="testata"><h1 id="t-accessi" class="area-titolo">Accessi</h1></div>
+        <p class="area-intro">Chi è in questa lista vede e modifica tutte le coppie. Invita solo chi ne ha bisogno.</p>
+        <div class="accessi">
+          <ul class="persone" data-persone></ul>
+          <form class="scheda" data-form="invito" novalidate>
+            <h2 class="scheda-titolo">Invita una persona</h2>
+            <div class="field">
+              <label for="i-nome">Nome</label>
+              <input id="i-nome" name="nome" type="text" maxlength="60" autocomplete="off" required>
+            </div>
+            <div class="field">
+              <label for="i-email">Email</label>
+              <input id="i-email" name="email" type="email" autocomplete="off" spellcheck="false" required>
+            </div>
+            <button class="btn btn--primary btn--block" type="submit">Crea il link di invito</button>
+            <p class="form-status" role="status" aria-live="polite" data-stato></p>
+          </form>
+          <div class="scheda scheda--link" data-link-box hidden>
+            <h2 class="scheda-titolo" tabindex="-1" data-link-titolo></h2>
+            <p class="field-help">Mandalo solo a questa persona, in privato. Vale 24 ore e si usa una volta sola.</p>
+            <div class="field">
+              <label for="i-link">Link di accesso</label>
+              <input id="i-link" type="text" readonly data-link>
+            </div>
+            <button class="btn btn--primary btn--block" type="button" data-copia>Copia il link</button>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- SCHEDA DELLA COPPIA -->
+    <dialog class="coppia" data-coppia aria-labelledby="coppia-nome" data-lenis-prevent></dialog>
+  </div>
+
+  <p class="messaggio" role="status" aria-live="polite" data-messaggio hidden></p>
+</body>
+</html>

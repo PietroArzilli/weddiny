@@ -255,6 +255,7 @@ import { OPZIONI, ANNI_AVANTI, EMAIL_VALIDA, normalizzaTelefono } from './regole
         passo: 2,
         lasciapassare,
         dataMatrimonio,
+        dataNonDecisa: nonDecisa.checked,
         citta: f.get('citta').trim(),
         invitati: f.get('invitati'),
         budget: f.get('budget'),

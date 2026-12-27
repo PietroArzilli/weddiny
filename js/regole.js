@@ -7,8 +7,9 @@
   - come viene sistemato il numero di telefono.
 
   Questo file lo usano sia la pagina (per disegnare le scelte e dare un primo controllo)
-  sia il server (api/iscrizione.js), che rifà i controlli e fa il calcolo calda/tiepida.
-  Il calcolo vale solo sul server: quello che succede nel browser si può manomettere.
+  sia il server (api/iscrizione.js), che rifà i controlli.
+  Lo usa anche l'area privata, che ricalcola calda/tiepida ogni volta: così una coppia lontana
+  diventa calda da sola quando la data si avvicina.
 
   Per cambiare una fascia modifica solo l'etichetta ("label"): è il testo che vede la coppia
   ed è anche quello che finisce su Brevo. Il "value" è un codice interno: se lo cambi,
@@ -43,6 +44,19 @@ export const OPZIONI = {
     { value: 'citta', label: 'In città' },
     { value: 'intimo', label: 'Intimo' },
   ],
+};
+
+/*
+  TESTI DEI CONSENSI
+  Sono le frasi accanto alle caselle del form, copiate da index.html. Quando una coppia spunta una casella,
+  nel database resta scritto il testo che ha accettato, con data e ora.
+  Se cambi una frase in index.html cambiala anche qui: "npm test" controlla che siano uguali.
+*/
+export const CONSENSI = {
+  privacy: "Ho letto l'informativa privacy e sono d'accordo che usiate i miei dati per iscrivermi al club.",
+  email: 'Sì, mandatemi via email anche consigli e proposte per il matrimonio. Mi cancello quando voglio.',
+  ricontatto: 'Sì, Weddiny può ricontattarmi via email, telefono o WhatsApp per il nostro matrimonio, e scarico il book in omaggio.',
+  fornitori: 'Sì, Weddiny può passare i miei contatti e i dettagli del matrimonio a location e fornitori di matrimoni, che potranno scrivermi o chiamarmi con una proposta.',
 };
 
 // Fin dove si può scegliere l'anno del matrimonio (anno in corso + questi anni)
@@ -81,6 +95,14 @@ export function calcolaTipoCoppia(d, oggi = new Date()) {
 
   return 'calda';
 }
+
+/** Come sopra, partendo da una riga della tabella "coppie" del database */
+export const tipoDellaRiga = (c, oggi) => calcolaTipoCoppia({
+  dataMatrimonio: c.data_matrimonio ? c.data_matrimonio.slice(0, 7) : null,
+  location: c.location,
+  budget: c.budget,
+  consensoConcierge: c.consenso_ricontatto,
+}, oggi);
 
 // Quanti mesi mancano da oggi al mese del matrimonio ('AAAA-MM'). 0 = questo mese.
 export function mesiDaOggi(annoMese, oggi = new Date()) {

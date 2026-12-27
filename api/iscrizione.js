@@ -6,28 +6,37 @@
   - passo 2 (facoltativo): dettagli del matrimonio, consenso a essere ricontattati, consenso ai fornitori.
     I dettagli si salvano anche senza consensi.
 
-  Controlla i dati, scarta lo spam (campo nascosto "sito"), calcola calda/tiepida
-  e passa tutto a api/_crm.js, l'unico file che parla con Brevo.
-  La chiave di Brevo resta qui sul server: il browser non la vede mai.
+  Controlla i dati, scarta lo spam (campo nascosto "sito") e poi:
+  1. salva la coppia nel database (api/_database.js): è il passaggio che conta, se fallisce si avvisa la coppia;
+  2. aggiorna Brevo (api/_allinea.js), che serve per le email: se fallisce l'iscrizione resta valida.
+  Le chiavi restano qui sul server: il browser non le vede mai.
 */
 import { createHmac, timingSafeEqual } from 'node:crypto';
-import { OPZIONI, ANNI_AVANTI, EMAIL_VALIDA, normalizzaTelefono, calcolaTipoCoppia, mesiDaOggi } from '../js/regole.js';
-import { salvaIscrizione, salvaDettagli, ErroreCrm } from './_crm.js';
+import { OPZIONI, CONSENSI, ANNI_AVANTI, EMAIL_VALIDA, normalizzaTelefono, mesiDaOggi } from '../js/regole.js';
+import { databaseAttivo, online, registraIscrizione, registraDettagli } from './_database.js';
+import { allineaCoppia } from './_allinea.js';
 
 const risposta = (stato, dati) => Response.json(dati, { status: stato, headers: { 'cache-control': 'no-store' } });
 const errore = (stato, messaggio, campo) => risposta(stato, { ok: false, errore: messaggio, campo });
 
 const testo = (v, max) => (typeof v === 'string' ? v.trim().replace(/\s+/g, ' ').slice(0, max) : '');
-const etichetta = (gruppo, value) => OPZIONI[gruppo].find((o) => o.value === value)?.label ?? null;
+// { tipo: testo } dei soli consensi dati: finisce nel registro del database
+const consensiDati = (dati) => Object.fromEntries(Object.keys(dati).filter((k) => dati[k]).map((k) => [k, CONSENSI[k]]));
+
+// Brevo non deve mai far perdere un'iscrizione già salvata: se non risponde si scrive l'errore nei log e si va avanti.
+// La coppia resta segnata "da mandare" e ci pensa l'area privata alla prima apertura.
+const aggiornaBrevo = (id) => allineaCoppia(id).catch((err) => console.error('[Weddiny] Brevo non aggiornato:', err.message));
+
+const sceltaValida = (gruppo, value) => OPZIONI[gruppo].some((o) => o.value === value);
 
 /*
   LASCIAPASSARE TRA PASSO 1 E PASSO 2
   Dopo il passo 1 il server consegna un codice firmato che contiene l'email e vale un'ora.
   Il passo 2 lo rimanda indietro: così nessuno può modificare la scheda di un'altra persona
-  conoscendo solo la sua email. Per firmare usa la chiave di Brevo, quindi non serve un'altra variabile.
+  conoscendo solo la sua email. Per firmare usa la chiave segreta di Supabase, quindi non serve un'altra variabile.
 */
 const DURATA_LASCIAPASSARE_MS = 60 * 60 * 1000;
-const segreto = () => process.env.BREVO_API_KEY || 'weddiny-sviluppo-locale';
+const segreto = () => process.env.SUPABASE_SECRET_KEY || 'weddiny-sviluppo-locale';
 const firma = (dati) => createHmac('sha256', segreto()).update(dati).digest('base64url');
 
 function creaLasciapassare(email) {
@@ -59,18 +68,19 @@ async function passo1(b) {
   if (!telefono) return errore(422, 'Controlla il numero di telefono', 'telefono');
   if (b.privacy !== true) return errore(422, 'Serve il consenso alla privacy per iscriverti', 'privacy');
 
-  const { simulato } = await salvaIscrizione({ email, nome, cognome, telefono, consensoNewsletter: b.newsletter === true });
-  return risposta(200, { ok: true, lasciapassare: creaLasciapassare(email), simulato });
+  if (databaseAttivo()) {
+    const id = await registraIscrizione({ email, nome, cognome, telefono }, consensiDati({ privacy: true, email: b.newsletter === true }));
+    await aggiornaBrevo(id);
+  } else {
+    console.info('[Weddiny] Database non collegato: passo 1 simulato', { nome, cognome, email, telefono });
+  }
+  return risposta(200, { ok: true, lasciapassare: creaLasciapassare(email) });
 }
 
 /* ---------- Passo 2 ---------- */
 async function passo2(b) {
   const email = leggiLasciapassare(b.lasciapassare);
   if (!email) return errore(401, 'La sessione è scaduta. Ricarica la pagina e iscriviti di nuovo');
-
-  // Facoltativi: vale solo un sì esplicito
-  const consensoConcierge = b.concierge === true;
-  const consensoFornitori = b.fornitori === true;
 
   // Data: 'AAAA-MM' oppure null ("non ancora decisa")
   let dataMatrimonio = null;
@@ -83,37 +93,21 @@ async function passo2(b) {
     dataMatrimonio = b.dataMatrimonio;
   }
 
-  const scelta = (gruppo, campo) => {
-    if (b[campo] == null || b[campo] === '') return { ok: true, valore: null };
-    const valore = etichetta(gruppo, b[campo]);
-    return { ok: valore !== null, valore };
-  };
-  const invitati = scelta('invitati', 'invitati');
-  const budget = scelta('budget', 'budget');
-  const location = scelta('location', 'location');
-  const stili = Array.isArray(b.stili) ? [...new Set(b.stili)].map((v) => etichetta('stili', v)) : [];
-  if (!invitati.ok || !budget.ok || !location.ok || stili.includes(null)) {
+  // Le scelte si salvano con il codice di js/regole.js. Vuoto = non risposto
+  const scelte = Object.fromEntries(['invitati', 'budget', 'location'].map((campo) => [campo, b[campo] || null]));
+  const stili = Array.isArray(b.stili) ? [...new Set(b.stili)] : [];
+  if (Object.entries(scelte).some(([campo, v]) => v !== null && !sceltaValida(campo, v)) || !stili.every((v) => sceltaValida('stili', v))) {
     return errore(422, 'Una delle scelte non è valida. Ricarica la pagina e riprova');
   }
 
-  const tipo = calcolaTipoCoppia({
-    dataMatrimonio,
-    location: b.location || null,
-    budget: b.budget || null,
-    consensoConcierge,
-  });
-
-  await salvaDettagli(email, {
-    dataMatrimonio,
-    citta: testo(b.citta, 80),
-    invitati: invitati.valore ?? '',
-    budget: budget.valore ?? '',
-    location: location.valore ?? '',
-    stili,
-    consensoConcierge,
-    consensoFornitori,
-  }, tipo);
-
+  const dettagli = { dataMatrimonio, dataNonDecisa: b.dataNonDecisa === true, citta: testo(b.citta, 80), ...scelte, stili };
+  // Facoltativi: vale solo un sì esplicito
+  const consensi = consensiDati({ ricontatto: b.concierge === true, fornitori: b.fornitori === true });
+  if (databaseAttivo()) {
+    await aggiornaBrevo(await registraDettagli(email, dettagli, consensi));
+  } else {
+    console.info('[Weddiny] Database non collegato: passo 2 simulato', { email, ...dettagli, consensi: Object.keys(consensi) });
+  }
   return risposta(200, { ok: true });
 }
 
@@ -129,17 +123,20 @@ export async function POST(request) {
 
   // Campo trappola: le persone non lo vedono e lo lasciano vuoto, i programmi spam lo riempiono.
   // Rispondiamo "ok" senza salvare niente, così chi manda spam non capisce di essere stato scartato.
-  if (b.sito) return risposta(200, { ok: true, lasciapassare: '', simulato: true });
+  if (b.sito) return risposta(200, { ok: true, lasciapassare: '' });
+
+  // Online il database deve esserci: senza, le iscrizioni andrebbero perse in silenzio
+  if (online() && !databaseAttivo()) {
+    console.error('[Weddiny] Mancano SUPABASE_URL o SUPABASE_SECRET_KEY: iscrizioni ferme');
+    return errore(502, 'Qualcosa non è andato. Riprova tra un momento');
+  }
 
   try {
     if (b.passo === 1) return await passo1(b);
     if (b.passo === 2) return await passo2(b);
     return errore(400, 'Richiesta non valida');
   } catch (err) {
-    console.error('[Weddiny] Errore iscrizione:', err.message, err.dettagli ?? '');
-    if (err instanceof ErroreCrm && err.dati) {
-      return errore(422, 'Controlla email e telefono: uno dei due non sembra valido');
-    }
+    console.error('[Weddiny] Errore iscrizione:', err.message);
     return errore(502, 'Qualcosa non è andato. Riprova tra un momento');
   }
 }
