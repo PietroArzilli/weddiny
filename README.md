@@ -179,7 +179,6 @@ Apri la pagina con `?bozza` alla fine dell'indirizzo (es. `index.html?bozza`): i
 - "Iscrizione gratuita, vi cancellate quando volete" sotto la CTA della hero
 - Il pulsante "Scaricate il book" (si vede alla fine del form, dopo aver spuntato il ricontatto)
 - Il link al profilo Instagram: si cambia una volta sola in `js/main.js`, costante `INSTAGRAM_URL`
-- L'email `ciao@weddiny.it` nel footer
 
 ## Font
 
