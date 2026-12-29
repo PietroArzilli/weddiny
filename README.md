@@ -88,7 +88,7 @@ Dopo il passo 1 parte un'email con un link valido 7 giorni. Chi lo apre arriva s
 - **La newsletter arriva solo a chi ha confermato.** Chi ha spuntato la casella ma non ha aperto il link resta in "Iscritti".
 - Il secondo passo del form non aspetta la conferma.
 - **Si accende** con `npm run posta:prepara`, dopo aver collegato Brevo: chiede mittente e indirizzo per le risposte e li salva su Vercel. Finché non è fatto non parte niente e la pagina non dice di guardare la posta.
-- **Il promemoria** è uno solo, dopo 24 ore, a chi non ha confermato. Resta spento finché il consulente privacy non dice sì: `posta:prepara` lo chiede. Lo fa partire Vercel ogni ora, dalle 8 alle 17 UTC (`crons` in `vercel.json`, `api/promemoria.js`).
+- **Il promemoria** è uno solo, dopo 24 ore, a chi non ha confermato. Il consulente privacy ha detto sì il 29/12/2026: si accende con `posta:prepara`, che lo chiede. Lo fa partire Vercel ogni ora, dalle 8 alle 17 UTC (`crons` in `vercel.json`, `api/promemoria.js`).
 - Chi ha già confermato e rimanda il form riceve un avviso, non un altro link.
 
 ## Misurazione e cookie
@@ -161,6 +161,7 @@ Brevo riceve una copia delle coppie e serve per mandare le email. I dati veri re
 4. Rifai il deploy su Vercel e apri l'area privata: le coppie già iscritte arrivano su Brevo da sole.
 5. **IP autorizzati** (nome dell'account → Sicurezza → IP autorizzati): Brevo può bloccare da solo gli indirizzi che non conosce, anche dopo qualche settimana. Quelli di Vercel cambiano di continuo, quindi il blocco per le chiamate API va tenuto disattivato. Se succede, il pannello mostra "coppie non aggiornate su Brevo".
 6. **Mittente**: per mandare email a nome di Weddiny serve il dominio, da autenticare in Mittenti e domini. Con un indirizzo Gmail Brevo sostituisce il mittente con uno suo.
+7. **Statistiche anonime**: l'informativa dice che delle email si vedono solo i totali, non chi le apre. Prima del primo invio va acceso il tracciamento anonimo, che su Brevo sono due impostazioni separate: una per le campagne e una per le email transazionali (Impostazioni → Automazioni → Email transazionali → Tracciamento).
 
 Le liste, nella cartella "Sito Weddiny":
 
@@ -191,22 +192,21 @@ Le chiavi stanno solo sul sito pubblicato: nelle anteprime la landing si vede ma
 
 **Provare online**: apri il sito pubblicato, iscriviti con la tua email e controlla che la coppia compaia in `/area` e, se Brevo è collegato, nelle liste giuste.
 
-`vercel.json` contiene le protezioni delle pagine. Se un giorno l'area privata deve caricare qualcosa da un altro indirizzo, va aggiunto lì in `Content-Security-Policy`.
+`vercel.json` contiene le protezioni delle pagine e la regione del server: `dub1` è Dublino, la stessa zona del database. Senza quella riga Vercel usa gli Stati Uniti. Se un giorno l'area privata deve caricare qualcosa da un altro indirizzo, va aggiunto lì in `Content-Security-Policy`.
 
 ## Privacy
 
-`privacy/index.html` e `cookie/index.html` sono **bozze da far verificare a un consulente privacy** prima di aprire il sito. Descrivono quello che il sito fa davvero. I dati che mancano e le scelte da confermare si vedono su sfondo giallo.
+`privacy/index.html` e `cookie/index.html` sono state **approvate dal consulente privacy il 29/12/2026**, insieme ai testi dei consensi. Descrivono quello che il sito fa davvero: se cambia il sito cambiano anche loro, e vanno fatte ricontrollare.
 
 Se scegliete di usare i testi di iubenda, sostituiscono queste due pagine: i link in fondo alle pagine e nel form restano gli stessi. Il banner c'è già, quindi quello di iubenda non serve.
 
-Nessuna coppia viene cancellata in automatico: finché non è decisa la durata, si elimina a mano dall'area privata.
+L'informativa promette 24 mesi dopo il matrimonio, o dall'iscrizione se la data manca. Nessuna coppia viene cancellata in automatico: si elimina a mano dall'area privata. Chi viene passato a un fornitore va segnato nelle note, perché la coppia può chiedere a chi.
 
 ## Da completare
 
 | Cosa | Dove |
 |---|---|
-| Sede e partita IVA della società | `privacy/index.html` e in fondo a `index.html`, `privacy/`, `cookie/`, `conferma/` |
-| Verifica del consulente su informativa, cookie, consensi, promemoria | `privacy/index.html`, `cookie/index.html`, `index.html` |
+| Statistiche anonime su Brevo | vedi "Brevo: come si collega", punto 7 |
 | Conferma delle tre frasi di "Chi siamo" | `index.html`, sezione `#chi-siamo` |
 | Email di conferma | `npm run posta:prepara` |
 | ID del Pixel di Meta, statistiche di Vercel | `js/misurazione.js` |
@@ -218,10 +218,7 @@ Nessuna coppia viene cancellata in automatico: finché non è decisa la durata, 
 
 Apri la pagina con `?bozza` alla fine dell'indirizzo (es. `index.html?bozza`, `privacy/?bozza`): i segnaposto vengono evidenziati in rosso. Quando una voce è confermata, togli il suo `data-segnaposto`.
 
-- I testi dei due consensi del passo 2 e la scelta di non mettere una casella per l'informativa
-- Chi c'è dietro Weddiny, come scegliete i fornitori, cosa succede se un fornitore paga
-- I dati della società in fondo alle pagine
-- Le parti su sfondo giallo dell'informativa
+- Come scegliete i fornitori e cosa succede se un fornitore paga
 
 ## Font
 

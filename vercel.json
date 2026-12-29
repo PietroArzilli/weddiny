@@ -1,6 +1,7 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": null,
+  "regions": ["dub1"],
   "crons": [{ "path": "/api/promemoria", "schedule": "0 8-17 * * *" }],
   "headers": [
     {
