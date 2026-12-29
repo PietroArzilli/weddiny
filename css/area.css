@@ -19,6 +19,12 @@
 .soglia-logo { width: 220px; color: var(--peach); }
 .soglia-card { width: min(400px, 100%); gap: 16px; }
 
+.collega { display: grid; gap: 16px; }
+.collega-qr { justify-self: center; padding: 8px; border-radius: 12px; background: #fff; box-shadow: inset 0 0 0 1px var(--line); }
+.collega summary { cursor: pointer; font-size: 14px; color: var(--ink-2); }
+.collega-chiave { display: block; margin-top: 8px; font-size: 14px; overflow-wrap: anywhere; user-select: all; }
+.soglia-card .testo-btn { justify-self: center; }
+
 /* ---------- Barra in alto ---------- */
 .barra {
   position: sticky; top: 0; z-index: 20;

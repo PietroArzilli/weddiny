@@ -6,7 +6,7 @@ import { createServer } from 'node:http';
 import { pathToFileURL } from 'node:url';
 
 export function creaBrevoFinto({ attributi = ['FIRSTNAME', 'LASTNAME'] } = {}) {
-  const stato = { spento: false, contatti: {}, attributi: attributi.map((name) => ({ name, category: 'normal' })), liste: [], cartelle: [], chiamate: [] };
+  const stato = { spento: false, contatti: {}, attributi: attributi.map((name) => ({ name, category: 'normal' })), liste: [], cartelle: [], chiamate: [], email: [] };
   let ultimo = 0;
 
   const rispondi = (metodo, url, corpo, chiave) => {
@@ -18,6 +18,7 @@ export function creaBrevoFinto({ attributi = ['FIRSTNAME', 'LASTNAME'] } = {}) {
 
     const [, , cosa, chi] = p.split('/').map(decodeURIComponent);
     if (p === '/account') return [200, { email: 'finto@example.com', companyName: 'Prova' }];
+    if (p === '/smtp/email') { stato.email.push(corpo); return [201, { messageId: `<${ultimo += 1}@finto>` }]; }
     if (p === '/contacts' && metodo === 'POST') {
       const c = stato.contatti[corpo.email];
       if (c) {

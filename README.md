@@ -2,7 +2,8 @@
 
 - **Landing** (`index.html`, `css/style.css`, `js/main.js`): sito statico con il form del club.
 - **Area privata** (`area/`, `css/area.css`, `js/area.js`): il pannello con tutte le coppie iscritte, su `/area`.
-- **Server** (`api/`): poche funzioni su Vercel che salvano le iscrizioni e gestiscono gli accessi.
+- **Pagine di servizio**: `conferma/` (ci si arriva dal link nell'email), `privacy/`, `cookie/`.
+- **Server** (`api/`): poche funzioni su Vercel che salvano le iscrizioni, mandano le email di conferma e gestiscono gli accessi.
 - **Database** (`supabase/`): Supabase, dove stanno le coppie. Brevo serve solo per le email.
 
 Logo e foto sono estratti dal deck "Weddiny - Proposta Visual Identity" di Kodama Studio. I loghi sono vettoriali (SVG) e prendono il colore dal CSS.
@@ -26,7 +27,9 @@ Senza npm: `python3 -m http.server 4321` dalla cartella del progetto.
 
 Con `npm run dev` il form funziona ma l'invio è **simulato**: i dati compaiono nella console del browser e non vanno da nessuna parte. Per provare anche il server usa `npm run dev:api`.
 
-La prima volta: `npm run db:avvia`, poi copia `.env.example` in `.env` e riempi le tre voci `SUPABASE_…` con i valori che dà `npm run db:stato`. `.env` non finisce mai su GitHub. Email e password di prova sono in `strumenti/utente-di-prova.mjs` e valgono solo in locale.
+La prima volta: `npm run db:avvia`, poi copia `.env.example` in `.env` e riempi le tre voci `SUPABASE_…` con i valori che dà `npm run db:stato`. `.env` non finisce mai su GitHub. Email e password di prova sono in `strumenti/utente-di-prova.mjs` e valgono solo in locale: al primo accesso l'area chiede di collegare un'app che crea codici.
+
+Quando cambiano le migrazioni o `supabase/config.jsonc`: `npm run db:ferma`, `npm run db:avvia`, `npm run db:azzera`, poi riavvia `npm run dev:api`.
 
 ## Come si lavora
 
@@ -55,16 +58,18 @@ Se poi `git pull` si ferma, vuol dire che hai modifiche locali da salvare o da m
 
 Sta nella sezione `#club`. I pulsanti "Entra nel club" e "Ricevi il book gratis" portano lì.
 
-1. **Passo 1, obbligatorio**: nome, cognome, email, telefono, consenso privacy e, se vogliono, consigli e proposte via email. Con l'invio la coppia viene salvata nel database e su Brevo nella lista "Iscritti" (e in "Newsletter" se hanno spuntato la casella delle email).
-2. **Passo 2, facoltativo**: data, zona, invitati, budget, location, stile e due consensi separati: essere ricontattati e passare i dati ai fornitori. Serve a registrare i dati: si salva anche se le due caselle restano vuote, e la pagina non promette nessuna chiamata. Chi accetta di essere ricontattato può scaricare il book, gli altri no. Aggiorna la stessa coppia. Se è calda finisce anche nella lista "Calde". Chi preme "Salta" resta tiepido.
+1. **Passo 1, obbligatorio**: nome, email e, se vogliono, consigli e proposte via email. Vicino al pulsante c'è il link all'informativa, senza casella da spuntare. Con l'invio la coppia viene salvata nel database e su Brevo nella lista "Iscritti".
+2. **Passo 2, facoltativo**: data, zona, invitati, budget, location, servizi cercati, stile e due consensi separati: essere ricontattati e passare i dati ai fornitori. Il telefono compare solo con l'ok a essere ricontattati, ed è facoltativo. Serve a registrare i dati: si salva anche se le due caselle restano vuote, e la pagina non promette nessuna chiamata. Chi accetta di essere ricontattato può scaricare il book, gli altri no. Aggiorna la stessa coppia. Se è calda finisce anche nella lista "Calde". Chi preme "Salta" resta tiepido.
 
 Dove si cambia cosa:
 
 | Cosa | Dove |
 |---|---|
-| Fasce (invitati, budget, location), stili, regola calda/tiepida, formato del telefono | `js/regole.js` |
-| Il file del book | `assets/pdf/weddiny-book.pdf`: ora è un segnaposto. Il pulsante compare alla fine, solo con il consenso a essere ricontattati |
+| Fasce (invitati, budget, location), servizi, stili, regola calda/tiepida, formato del telefono | `js/regole.js` |
+| Il file del book | `assets/pdf/weddiny-book.pdf`. Il pulsante compare alla fine, solo con il consenso a essere ricontattati. Il nome con cui si scarica è in `download` (`index.html`, `conferma/index.html`) e in `vercel.json`. Se cambia il book, aggiorna anche la sezione `#book` e le immagini `assets/img/book-copertina.webp` e `book-pagina.webp` |
 | Testi dei consensi salvati nel database | `js/regole.js`, `CONSENSI`: devono essere uguali a quelli in `index.html`, `npm test` lo controlla |
+| Informativa privacy | `privacy/index.html`. Se cambia il testo si cambia la data lì e in `js/regole.js`, `VERSIONE_INFORMATIVA`: resta scritta accanto a ogni iscrizione |
+| Email di conferma e promemoria | `api/_posta.js` |
 | Attributi e liste su Brevo | `api/_crm.js`, `ATTRIBUTI` e `LISTE` |
 | Testi delle caselle e dei messaggi | `index.html` (form) e `js/main.js` (messaggi) |
 
@@ -76,12 +81,44 @@ Come è fatto il codice:
 - Se `BREVO_API_KEY` manca, Brevo si salta. Se manca il database: in locale l'invio è simulato, online il form dà errore, così nessuna iscrizione si perde in silenzio.
 - Le chiavi segrete stanno solo sul server, nelle variabili d'ambiente: il browser non le vede mai.
 
+## Conferma dell'indirizzo e promemoria
+
+Dopo il passo 1 parte un'email con un link valido 7 giorni. Chi lo apre arriva su `/conferma`, conferma l'indirizzo e può scaricare il book (se ha dato l'ok al ricontatto) o rispondere alle domande che ha saltato.
+
+- **La newsletter arriva solo a chi ha confermato.** Chi ha spuntato la casella ma non ha aperto il link resta in "Iscritti".
+- Il secondo passo del form non aspetta la conferma.
+- **Si accende** con `npm run posta:prepara`, dopo aver collegato Brevo: chiede mittente e indirizzo per le risposte e li salva su Vercel. Finché non è fatto non parte niente e la pagina non dice di guardare la posta.
+- **Il promemoria** è uno solo, dopo 24 ore, a chi non ha confermato. Resta spento finché il consulente privacy non dice sì: `posta:prepara` lo chiede. Lo fa partire Vercel ogni ora, dalle 8 alle 17 UTC (`crons` in `vercel.json`, `api/promemoria.js`).
+- Chi ha già confermato e rimanda il form riceve un avviso, non un altro link.
+
+## Misurazione e cookie
+
+**Da dove arrivano le coppie.** Il sito legge le parole `utm_…` dal link e le salva con l'iscrizione, senza cookie. Si vedono nella scheda della coppia, nel CSV e su Brevo. Usate sempre lo stesso schema, in minuscolo e senza spazi:
+
+| Parola | Cosa ci va | Esempi |
+|---|---|---|
+| `utm_source` | il canale | `instagram`, `tiktok`, `facebook` |
+| `utm_medium` | il mezzo | `bio`, `storia`, `post`, `ads` |
+| `utm_campaign` | la campagna | `lancio-gennaio` |
+| `utm_content` | il post o l'annuncio | `domande-scomode-3` |
+
+Per esempio, il link nella bio: `https://weddiny.com/?utm_source=instagram&utm_medium=bio&utm_campaign=lancio-gennaio`
+
+**Gli strumenti** si accendono in `js/misurazione.js`:
+
+- `META_PIXEL_ID`: l'ID del Pixel di Meta. Parte solo dopo "Accetta". Conta `Lead` dopo un'iscrizione riuscita e `CompleteRegistration` quando confermano l'email.
+- `VERCEL_ANALYTICS`: le visite, senza cookie. Va acceso prima su Vercel (Analytics → Enable).
+
+**Il banner** (`js/cookie.js`) compare solo se è acceso uno strumento che ha bisogno del consenso. Con `?bozza` si vede sempre. "Preferenze cookie", in fondo a ogni pagina, lo riapre. Se aggiungi uno strumento, aggiungilo anche in `cookie/index.html`.
+
 ## Area privata
 
 Si apre su `/area`. Non è collegata da nessuna pagina del sito e i motori di ricerca non la mostrano.
 
 - **Coppie**: elenco con ricerca, filtri, stato, note, storia dei consensi, esportazione CSV per Excel.
 - **Calda o tiepida** si ricalcola ogni volta con la regola di `js/regole.js`: una coppia lontana diventa calda da sola quando la data si avvicina.
+- **Verifica in due passi**: dopo la password serve un codice di 6 cifre da un'app (Password di Apple, Google Authenticator, 1Password). La prima volta si inquadra un QR. Senza codice il database non mostra niente, nemmeno a chi ha la password giusta.
+- **Telefono perso**: un'altra persona del team apre Accessi e preme "Azzera verifica". Al prossimo accesso si collega di nuovo l'app. Conviene essere almeno in due: se c'è una persona sola, si azzera dalla dashboard di Supabase (Authentication → Users → la persona → Remove MFA factors).
 - **Accessi**: chi è dentro può invitare altre persone. Il pannello crea un link valido 24 ore da mandare a mano: non parte nessuna email. Tutti vedono e modificano le stesse cose. Togliere l'accesso ha effetto subito.
 - **Revocare un consenso o eliminare una coppia** vale anche su Brevo, se è collegato. Se Brevo non risponde la revoca resta valida, mentre l'eliminazione si ferma e va ripetuta.
 
@@ -106,9 +143,11 @@ Il database online è il progetto "weddiny progetto", nell'organizzazione Weddin
 ```bash
 npx supabase@3.8.0 login
 npx supabase@3.8.0 link                    # scegli "weddiny progetto"
+npx supabase@3.8.0 config push             # chiude le registrazioni, accende la verifica in due passi
 npx supabase@3.8.0 db push --remote        # crea tabelle e regole
-npx supabase@3.8.0 config push             # chiude le registrazioni e applica le altre impostazioni
 ```
+
+**L'ordine conta**: prima `config push`, poi `db push`, infine il deploy del sito, uno dopo l'altro. Dalla migrazione del 29/12/2026 il database chiede la verifica in due passi: se non è ancora accesa, nessuno entra più nell'area. Tra `db push` e il deploy il form del vecchio sito dà errore, quindi vanno fatti di seguito.
 
 Non aggiungere `--include-seed`: caricherebbe online le coppie inventate.
 
@@ -128,7 +167,7 @@ Le liste, nella cartella "Sito Weddiny":
 | Lista | Chi c'è dentro | Cosa si può mandare |
 |---|---|---|
 | `Iscritti` | Tutte le coppie | Solo comunicazioni sull'iscrizione, niente promozioni |
-| `Newsletter` | Chi ha accettato consigli e proposte via email | Consigli e proposte |
+| `Newsletter` | Chi ha accettato consigli e proposte via email e ha confermato l'indirizzo | Consigli e proposte |
 | `Calde` | Le coppie calde, che hanno accettato di essere ricontattate | Proposte per il loro matrimonio |
 
 Come resta aggiornato: ogni iscrizione, revoca o eliminazione arriva subito anche a Brevo. Se Brevo non risponde la coppia resta segnata nel database e il pannello la rimanda alla prima apertura. Non modificare le coppie direttamente su Brevo: al primo aggiornamento tornano come nel database. Chi si disiscrive da un'email resta disiscritto su Brevo, ma nel pannello il consenso va revocato a mano.
@@ -146,7 +185,7 @@ Dopo aver cambiato una variabile rifai il deploy (Deployments → ⋯ → Redepl
 
 **Dominio**: Settings → Domains → aggiungi il dominio e segui le istruzioni per i record DNS dal tuo registrar.
 
-**Aprire il sito al pubblico**: ora tutto il sito, compreso `weddiny.vercel.app`, lo vede solo chi è nel team Vercel. Quando privacy, cookie, book e link Instagram sono pronti: Settings → Deployment Protection → Vercel Authentication → **Standard Protection**. L'area privata resta comunque chiusa da email e password.
+**Aprire il sito al pubblico**: ora tutto il sito, compreso `weddiny.vercel.app`, lo vede solo chi è nel team Vercel. Quando privacy e cookie sono approvati: Settings → Deployment Protection → Vercel Authentication → **Standard Protection**. L'area privata resta comunque chiusa da email e password.
 
 Le chiavi stanno solo sul sito pubblicato: nelle anteprime la landing si vede ma il form dà errore e l'area privata non si apre, così le prove non finiscono tra le coppie vere.
 
@@ -156,29 +195,33 @@ Le chiavi stanno solo sul sito pubblicato: nelle anteprime la landing si vede ma
 
 ## Privacy
 
-I link `#privacy` e `#cookie` (footer e form) sono segnaposto: quando avrai i documenti di iubenda, metti i loro link al posto di questi. Il banner dei cookie va aggiunto prima di Meta Pixel o di altri tracciamenti. In `index.html` un commento vicino al footer dice dove.
+`privacy/index.html` e `cookie/index.html` sono **bozze da far verificare a un consulente privacy** prima di aprire il sito. Descrivono quello che il sito fa davvero. I dati che mancano e le scelte da confermare si vedono su sfondo giallo.
+
+Se scegliete di usare i testi di iubenda, sostituiscono queste due pagine: i link in fondo alle pagine e nel form restano gli stessi. Il banner c'è già, quindi quello di iubenda non serve.
+
+Nessuna coppia viene cancellata in automatico: finché non è decisa la durata, si elimina a mano dall'area privata.
 
 ## Da completare
 
 | Cosa | Dove |
 |---|---|
-| URL del profilo Instagram | `js/main.js`, costante `INSTAGRAM_URL` |
-| Liste, attributi e chiave su Brevo | vedi "Brevo: come si collega" |
-| Database online e primo accesso | vedi "Database" e "Area privata" |
-| Collegamento a Vercel e variabili d'ambiente | vedi "Vercel: pubblicare e provare" |
-| Il book in PDF | `assets/pdf/weddiny-book.pdf` (segnaposto) |
+| Sede e partita IVA della società | `privacy/index.html` e in fondo a `index.html`, `privacy/`, `cookie/`, `conferma/` |
+| Verifica del consulente su informativa, cookie, consensi, promemoria | `privacy/index.html`, `cookie/index.html`, `index.html` |
+| Conferma delle tre frasi di "Chi siamo" | `index.html`, sezione `#chi-siamo` |
+| Email di conferma | `npm run posta:prepara` |
+| ID del Pixel di Meta, statistiche di Vercel | `js/misurazione.js` |
+| Aggiornamento del database online | vedi "Database", nell'ordine scritto lì |
 | Font del brand (Neue Haas Grotesk, New Kansas) | `index.html`, link ai font, e `css/style.css`, variabili `--font-sans` e `--font-serif` |
-| Pagine privacy e cookie (iubenda) | link `#privacy` e `#cookie` nel footer e nel form |
-| Foto in alta risoluzione | `assets/img/`: le immagini vengono dal PDF e la hero è larga 1830 px |
+| Foto in alta risoluzione e licenza | `assets/img/`: le immagini vengono dal PDF e la hero è larga 1548 px |
 
 ## Segnaposto da sostituire
 
-Apri la pagina con `?bozza` alla fine dell'indirizzo (es. `index.html?bozza`): i segnaposto vengono evidenziati in rosso.
+Apri la pagina con `?bozza` alla fine dell'indirizzo (es. `index.html?bozza`, `privacy/?bozza`): i segnaposto vengono evidenziati in rosso. Quando una voce è confermata, togli il suo `data-segnaposto`.
 
-- I testi dei due consensi del passo 2, da verificare con il consulente privacy
-- "Iscrizione gratuita, vi cancellate quando volete" sotto la CTA della hero
-- Il pulsante "Scaricate il book" (si vede alla fine del form, dopo aver spuntato il ricontatto)
-- Il link al profilo Instagram: si cambia una volta sola in `js/main.js`, costante `INSTAGRAM_URL`
+- I testi dei due consensi del passo 2 e la scelta di non mettere una casella per l'informativa
+- Chi c'è dietro Weddiny, come scegliete i fornitori, cosa succede se un fornitore paga
+- I dati della società in fondo alle pagine
+- Le parti su sfondo giallo dell'informativa
 
 ## Font
 

@@ -5,12 +5,19 @@ export const risposta = (stato, dati) => Response.json(dati, { status: stato, he
 export const errore = (stato, messaggio) => risposta(stato, { ok: false, errore: messaggio });
 export const ID_VALIDO = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 
-/** Restituisce { io, token } se chi chiama è nel team, altrimenti null */
+// Supabase scrive nell'accesso se la persona ha dato anche il codice dell'app ("aal2") o solo la password ("aal1").
+// Si legge dopo che Supabase ha riconosciuto l'accesso come vero.
+const conVerifica = (token) => {
+  try { return JSON.parse(Buffer.from(token.split('.')[1], 'base64url')).aal === 'aal2'; } catch { return false; }
+};
+
+/** Restituisce { io, token } se chi chiama è nel team e ha fatto la verifica in due passi, altrimenti null */
 async function chiChiama(request) {
   const token = (request.headers.get('authorization') || '').replace(/^Bearer /, '');
   if (!token) return null;
   try {
     const utente = await chiamaSupabase('GET', '/auth/v1/user', undefined, { token });
+    if (!conVerifica(token)) return null;
     const membri = await chiamaSupabase('GET', `/rest/v1/membri?select=utente&utente=eq.${encodeURIComponent(utente.id)}`);
     return membri.length === 1 ? { io: utente.id, token } : null;
   } catch (err) {

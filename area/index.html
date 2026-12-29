@@ -59,6 +59,31 @@
     </form>
   </main>
 
+  <!-- VERIFICA IN DUE PASSI: la prima volta si collega l'app, poi si scrive solo il codice -->
+  <main class="soglia" data-vista="verifica" hidden>
+    <span class="mark mark--full soglia-logo" role="img" aria-label="Weddiny, modern wedding club"></span>
+    <form class="signup soglia-card" data-form="verifica" novalidate>
+      <h1 class="signup-title" tabindex="-1" data-verifica-titolo></h1>
+      <div class="collega" data-collega hidden>
+        <p class="field-help">Serve un'app che crea codici, per esempio Password di Apple, Google Authenticator o 1Password. Aprila e inquadra questo codice.</p>
+        <img class="collega-qr" alt="Codice QR da inquadrare con l'app" width="180" height="180" data-qr>
+        <details>
+          <summary>Non puoi inquadrarlo?</summary>
+          <p class="field-help">Scrivi questa chiave nell'app. Non darla a nessuno.</p>
+          <code class="collega-chiave" data-chiave></code>
+        </details>
+      </div>
+      <div class="field">
+        <label for="v-codice">Codice di 6 cifre</label>
+        <input id="v-codice" name="codice" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="7" spellcheck="false" required>
+      </div>
+      <button class="btn btn--primary btn--block" type="submit">Continua</button>
+      <p class="form-status" role="status" aria-live="polite" data-stato></p>
+      <p class="field-help" data-perso>Hai perso il telefono? Chiedi a una persona del team di azzerare la verifica, dalla sezione Accessi.</p>
+      <button class="testo-btn" type="button" data-esci>Esci</button>
+    </form>
+  </main>
+
   <!-- AREA -->
   <div data-vista="area" hidden>
     <a class="skip" href="#contenuto">Vai al contenuto</a>
@@ -122,6 +147,7 @@
               <option value="consenso_ricontatto">Ok al ricontatto</option>
               <option value="consenso_email">Ok alle email</option>
               <option value="consenso_fornitori">Ok ai fornitori</option>
+              <option value="email_confermata_il">Email confermata</option>
             </select>
           </div>
           <div class="field">

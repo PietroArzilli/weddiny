@@ -26,7 +26,8 @@ function el(tag, attributi = {}, ...figli) {
 
 const STATI = { nuova: 'Nuova', contattata: 'Contattata', in_corso: 'In corso', chiusa: 'Chiusa' };
 const TIPI = { calda: 'Calda', tiepida: 'Tiepida' };
-const NOMI_CONSENSI = { privacy: 'Privacy', email: 'Consigli via email', ricontatto: 'Ricontatto', fornitori: 'Contatti ai fornitori' };
+const NOMI_CONSENSI = { email: 'Consigli via email', ricontatto: 'Ricontatto', fornitori: 'Contatti ai fornitori' };
+const FATTI = { privacy: 'Informativa privacy', conferma: 'Indirizzo email confermato' }; // stanno nella storia ma non sono consensi che si revocano
 const RIGHE_PER_VOLTA = 100;
 const PAGINA_DATABASE = 1000; // il massimo che Supabase restituisce in una richiesta
 
@@ -36,7 +37,12 @@ const giornoOra = (iso) => new Intl.DateTimeFormat('it-IT', { dateStyle: 'medium
 const meseAnno = (data) => new Intl.DateTimeFormat('it-IT', { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(new Date(`${data}T00:00:00Z`));
 const numero = (n) => new Intl.NumberFormat('it-IT').format(n);
 const quandoSiSposa = (c) => (c.data_matrimonio ? meseAnno(c.data_matrimonio) : c.data_non_decisa ? 'Non ancora decisa' : '');
-const telefonoLeggibile = (t) => t.replace(/^(\+39)(\d{3})(\d+)$/, '$1 $2 $3');
+const telefonoLeggibile = (t) => (t || '').replace(/^(\+39)(\d{3})(\d+)$/, '$1 $2 $3');
+
+// Chi si è iscritto dal 29/12/2026 ha solo il nome: il cognome non si chiede più
+const nomeIntero = (c) => [c.nome, c.cognome].filter(Boolean).join(' ');
+const scelte = (gruppo, valori) => valori.map((v) => etichetta(gruppo, v)).join(', ');
+const arrivaDa = (c) => ['canale', 'mezzo', 'campagna', 'contenuto'].map((k) => c.provenienza?.[k]).filter(Boolean).join(', ');
 
 let db;            // collegamento a Supabase
 let io;            // la persona entrata (riga di "membri")
@@ -161,6 +167,13 @@ $('[data-form="password"]').addEventListener('submit', async (e) => {
       }
       invito.usato = true;
     }
+    // Chi ha già la verifica in due passi deve dare il codice anche per cambiare la password
+    const { data: livello } = await db.auth.mfa.getAuthenticatorAssuranceLevel();
+    if (livello?.nextLevel === 'aal2' && livello.currentLevel !== 'aal2') {
+      statoForm(form, '');
+      if (!await chiediVerifica()) return;
+      mostraVista('password');
+    }
     const { error } = await db.auth.updateUser({ password: nuova });
     if (error && error.code !== 'same_password') {
       statoForm(form, error.code === 'weak_password' ? 'Scegli una password più difficile da indovinare' : 'Password non salvata. Riprova tra un momento', true);
@@ -169,15 +182,85 @@ $('[data-form="password"]').addEventListener('submit', async (e) => {
     form.reset();
     statoForm(form, '');
     await entra();
+  } catch (err) {
+    console.error('[Weddiny]', err);
+    statoForm(form, 'Non riesco a collegarmi. Riprova tra un momento', true);
   } finally {
     pulsante.disabled = false;
   }
 });
 
-$('[data-esci]').addEventListener('click', () => db.auth.signOut({ scope: 'local' }));
+$$('[data-esci]').forEach((b) => b.addEventListener('click', async () => {
+  await db.auth.signOut({ scope: 'local' });
+  if (!io) esci(); // dalla schermata del codice non si è ancora dentro
+}));
+
+/*
+  VERIFICA IN DUE PASSI
+  Con la sola password il database non mostra niente (privato.e_membro in supabase/migrations). La prima volta
+  si collega un'app che crea codici, poi a ogni accesso si scrive il codice.
+*/
+let verificaInCorso = null;
+const sbloccaVerifica = (esito) => { verificaInCorso?.fine(esito); verificaInCorso = null; };
+
+/** Mostra la schermata del codice. Restituisce vero quando il codice è giusto, falso se la persona esce */
+async function chiediVerifica() {
+  sbloccaVerifica(false);
+  const form = $('[data-form="verifica"]');
+  form.reset();
+  statoForm(form, '');
+
+  const fattori = dati(await db.auth.mfa.listFactors());
+  let fattore = fattori.totp[0]?.id;
+  const nuovo = !fattore;
+  if (nuovo) {
+    // Un collegamento iniziato e mai finito non serve più: la sua chiave non si può rileggere
+    for (const f of fattori.all.filter((x) => x.status === 'unverified')) dati(await db.auth.mfa.unenroll({ factorId: f.id }));
+    const { id, totp } = dati(await db.auth.mfa.enroll({ factorType: 'totp', issuer: 'Weddiny', friendlyName: 'App dei codici' }));
+    fattore = id;
+    $('[data-qr]').src = totp.qr_code;
+    $('[data-chiave]').textContent = totp.secret;
+  }
+  $('[data-verifica-titolo]').textContent = nuovo ? 'Collega la verifica in due passi' : 'Scrivi il codice';
+  $('[data-collega]').hidden = !nuovo;
+  $('[data-perso]').hidden = nuovo;
+  mostraVista('verifica');
+  if (nuovo) $('[data-verifica-titolo]').focus(); else form.codice.focus();
+  return new Promise((fine) => { verificaInCorso = { fattore, fine }; });
+}
+
+$('[data-form="verifica"]').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const form = e.currentTarget;
+  const pulsante = $('[type="submit"]', form);
+  const code = form.codice.value.replace(/\s/g, '');
+  if (!/^\d{6}$/.test(code)) {
+    statoForm(form, 'Scrivi le 6 cifre che vedi nell\'app', true);
+    form.codice.focus();
+    return;
+  }
+  pulsante.disabled = true;
+  statoForm(form, 'Un momento…');
+  const { error } = await db.auth.mfa.challengeAndVerify({ factorId: verificaInCorso.fattore, code });
+  pulsante.disabled = false;
+  if (error) {
+    const sbagliato = error.code === 'mfa_verification_failed' || error.status === 422;
+    statoForm(form, sbagliato ? 'Codice sbagliato o scaduto. Aspetta il prossimo e riprova' : 'Non riesco a collegarmi. Riprova tra un momento', true);
+    form.codice.select();
+    return;
+  }
+  statoForm(form, '');
+  form.reset();
+  $('[data-qr]').removeAttribute('src');
+  $('[data-chiave]').textContent = '';
+  sbloccaVerifica(true);
+});
 
 function esci(testo = '') {
   io = null;
+  sbloccaVerifica(false);
+  $('[data-qr]').removeAttribute('src');
+  $('[data-chiave]').textContent = '';
   membri = [];
   coppie = [];
   const scheda = $('[data-coppia]');
@@ -196,6 +279,8 @@ async function entra() {
   const { data: { session } } = await db.auth.getSession();
   if (!session) return esci();
   try {
+    const livello = dati(await db.auth.mfa.getAuthenticatorAssuranceLevel());
+    if (livello.currentLevel !== 'aal2' && !await chiediVerifica()) return undefined;
     membri = dati(await db.from('membri').select('*').order('creato_il'));
   } catch (err) {
     console.error('[Weddiny]', err);
@@ -230,7 +315,7 @@ $$('[data-sezione]').forEach((b) => b.addEventListener('click', () => apriSezion
 function prepara(c) {
   c.mesi = c.data_matrimonio ? mesiDaOggi(c.data_matrimonio.slice(0, 7)) : null;
   c.tipo = tipoDellaRiga(c);
-  c.testoCerca = [c.nome, c.cognome, c.email, c.telefono, c.citta].filter(Boolean).join(' ').toLowerCase();
+  c.testoCerca = [c.nome, c.cognome, c.email, c.telefono, c.citta, arrivaDa(c)].filter(Boolean).join(' ').toLowerCase();
   return c;
 }
 
@@ -306,7 +391,7 @@ function filtrate() {
   // "333 123" deve trovare anche +39333123…: i numeri si cercano senza spazi
   const cifre = /^[\d\s+]+$/.test(f.cerca.value.trim()) ? f.cerca.value.replace(/\s/g, '') : '';
   const trovate = coppie.filter((c) => RAPIDI[rapido].vale(c)
-    && (cifre ? c.telefono.includes(cifre) : parole.every((p) => c.testoCerca.includes(p)))
+    && (cifre ? (c.telefono || '').includes(cifre) : parole.every((p) => c.testoCerca.includes(p)))
     && (!f.quando.value || valeQuando(f.quando.value, c.mesi))
     && (!f.budget.value || c.budget === f.budget.value)
     && (!f.stato.value || c.stato === f.stato.value)
@@ -326,7 +411,7 @@ function riga(c) {
   const apri = () => apriCoppia(c.id);
   return el('tr', { onclick: () => { if (!String(getSelection())) apri(); } },
     el('td', { class: 'chi' },
-      el('button', { type: 'button', class: 'nome-btn', 'data-apri': c.id, onclick: (e) => { e.stopPropagation(); apri(); } }, `${c.nome} ${c.cognome}`),
+      el('button', { type: 'button', class: 'nome-btn', 'data-apri': c.id, onclick: (e) => { e.stopPropagation(); apri(); } }, nomeIntero(c)),
       el('span', { class: 'sotto' }, c.email)),
     el('td', { class: 'a-destra' }, tagTipo(c.tipo)),
     el('td', {}, vuoto(quandoSiSposa(c)), c.citta ? el('span', { class: 'sotto' }, c.citta) : null),
@@ -399,7 +484,13 @@ const COLONNE = [
   ['Invitati', (c) => etichetta('invitati', c.invitati)],
   ['Budget', (c) => etichetta('budget', c.budget)],
   ['Location', (c) => etichetta('location', c.location)],
-  ['Stili', (c) => c.stili.map((s) => etichetta('stili', s)).join(', ')],
+  ['Servizi cercati', (c) => scelte('servizi', c.servizi)],
+  ['Stili', (c) => scelte('stili', c.stili)],
+  ['Canale', (c) => c.provenienza?.canale],
+  ['Mezzo', (c) => c.provenienza?.mezzo],
+  ['Campagna', (c) => c.provenienza?.campagna],
+  ['Post o annuncio', (c) => c.provenienza?.contenuto],
+  ['Email confermata', (c) => (c.email_confermata_il ? 'Sì' : 'No')],
   ['Ok al ricontatto', (c) => (c.consenso_ricontatto ? 'Sì' : 'No')],
   ['Ok alle email', (c) => (c.consenso_email ? 'Sì' : 'No')],
   ['Ok ai fornitori', (c) => (c.consenso_fornitori ? 'Sì' : 'No')],
@@ -455,7 +546,7 @@ function disegnaScheda() {
 
   scheda.replaceChildren(
     el('div', { class: 'coppia-testa' },
-      el('div', {}, el('h2', { id: 'coppia-nome', tabindex: '-1' }, `${c.nome} ${c.cognome}`), tagTipo(c.tipo)),
+      el('div', {}, el('h2', { id: 'coppia-nome', tabindex: '-1' }, nomeIntero(c)), tagTipo(c.tipo)),
       el('button', { type: 'button', class: 'testo-btn', onclick: () => scheda.close() }, 'Chiudi')),
     el('div', { class: 'coppia-corpo' },
       el('div', { class: `nota-ricontatto nota-ricontatto--${ricontatto ? 'si' : 'no'}` }, el('p', {},
@@ -466,15 +557,18 @@ function disegnaScheda() {
         el('select', { id: 'c-stato', onchange: cambiaStato }, Object.entries(STATI).map(([value, nome]) => el('option', { value, selected: value === c.stato }, nome)))),
       el('section', {}, el('h3', {}, 'Contatti'), el('dl', { class: 'dati' },
         voce('Email', el('a', { href: `mailto:${encodeURIComponent(c.email)}` }, c.email)),
-        voce('Telefono', el('a', { href: `tel:${c.telefono}` }, telefonoLeggibile(c.telefono))),
-        voce('Iscritta il', giornoOra(c.creata_il)))),
+        voce('Conferma', c.email_confermata_il ? `Confermata il ${giorno(c.email_confermata_il)}` : c.conferma_inviata_il ? 'Non ancora confermata' : 'Mai chiesta'),
+        voce('Telefono', c.telefono ? el('a', { href: `tel:${c.telefono}` }, telefonoLeggibile(c.telefono)) : ''),
+        voce('Iscritta il', giornoOra(c.creata_il)),
+        voce('Arriva da', arrivaDa(c)))),
       el('section', {}, el('h3', {}, 'Matrimonio'), el('dl', { class: 'dati' },
         voce('Data', quandoSiSposa(c)),
         voce('Zona', c.citta),
         voce('Invitati', etichetta('invitati', c.invitati)),
         voce('Budget', etichetta('budget', c.budget)),
         voce('Location', etichetta('location', c.location)),
-        voce('Stile', c.stili.map((s) => etichetta('stili', s)).join(', ')))),
+        voce('Servizi', scelte('servizi', c.servizi)),
+        voce('Stile', scelte('stili', c.stili)))),
       el('section', {}, el('h3', { id: 'coppia-consensi', tabindex: '-1' }, 'Consensi'),
         el('ul', { class: 'righe consensi' }, ['ricontatto', 'email', 'fornitori'].map((tipo) => el('li', {},
           el('p', {}, NOMI_CONSENSI[tipo], el('span', { class: 'sotto' }, c[`consenso_${tipo}`] ? 'Sì' : 'No')),
@@ -523,8 +617,8 @@ async function aggiornaStoria(id) {
       el('p', {}, n.testo, el('span', { class: 'sotto' }, `${nomeMembro(n.autore) || 'Persona non più nel team'}, ${giornoOra(n.creata_il)}`)),
       n.autore === io.utente ? conferma('Elimina', 'Elimina la nota', 'Sì, elimina', (b) => eliminaNota(n.id, b)) : null)));
     $('[data-storia]', scheda).replaceChildren(...consensi.map((r) => el('li', {},
-      el('strong', {}, `${NOMI_CONSENSI[r.tipo]}: ${r.dato ? 'dato' : 'revocato'}`),
-      el('span', { class: 'sotto' }, `${giornoOra(r.registrato_il)}${r.registrato_da ? `, registrato da ${nomeMembro(r.registrato_da) || 'una persona non più nel team'}` : ', dal form del sito'}`),
+      el('strong', {}, FATTI[r.tipo] ?? `${NOMI_CONSENSI[r.tipo]}: ${r.dato ? 'dato' : 'revocato'}`),
+      el('span', { class: 'sotto' }, `${giornoOra(r.registrato_il)}${r.registrato_da ? `, registrato da ${nomeMembro(r.registrato_da) || 'una persona non più nel team'}` : r.tipo === 'conferma' ? '' : ', dal form del sito'}`),
       el('p', {}, r.testo))));
   } catch (err) {
     console.error('[Weddiny]', err);
@@ -608,6 +702,7 @@ async function caricaPersone() {
     $('[data-persone]').replaceChildren(...membri.map((m) => el('li', {},
       el('div', {}, el('strong', {}, m.nome), m.utente === io.utente ? ' (tu)' : null, el('span', { class: 'sotto' }, m.email)),
       el('button', { type: 'button', class: 'testo-btn', 'aria-label': `Nuova password per ${m.nome}`, onclick: (e) => creaLink(e.currentTarget, m) }, 'Nuova password'),
+      m.utente === io.utente ? null : conferma('Azzera verifica', `Azzera la verifica in due passi di ${m.nome}`, 'Sì, azzera', (b) => azzeraVerifica(m, b)),
       m.utente === io.utente ? null : conferma('Togli accesso', `Togli l'accesso a ${m.nome}`, 'Sì, togli', (b) => togliAccesso(m, b)))));
   });
 }
@@ -629,6 +724,13 @@ async function creaLink(pulsante, membro) {
     pulsante.disabled = false;
   }
 }
+
+/** Per chi ha perso il telefono: al prossimo accesso collega di nuovo l'app */
+const azzeraVerifica = (membro, pulsante) => esegui(pulsante, async () => {
+  await chiamaServer('/api/accessi', 'PUT', { utente: membro.utente });
+  await caricaPersone();
+  messaggio(`${membro.nome} al prossimo accesso collega di nuovo l'app dei codici`);
+});
 
 async function togliAccesso(membro, pulsante) {
   pulsante.disabled = true;
@@ -709,7 +811,7 @@ async function avvia() {
 // Link di invito aperto quando l'area è già in un'altra scheda del browser con lo stesso indirizzo
 window.addEventListener('hashchange', () => {
   const nuovo = leggiInvito();
-  if (nuovo && db) { invito = nuovo; if (scheda.open) scheda.close(); mostraVista('password'); }
+  if (nuovo && db) { sbloccaVerifica(false); invito = nuovo; if (scheda.open) scheda.close(); mostraVista('password'); }
 });
 
 avvia();

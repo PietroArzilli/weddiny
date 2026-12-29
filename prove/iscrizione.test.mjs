@@ -20,7 +20,8 @@ globalThis.fetch = async (url, o) => {
 console.error = () => {};
 
 const { POST } = await import('../api/iscrizione.js');
-const { CONSENSI } = await import('../js/regole.js');
+const { CONSENSI, VERSIONE_INFORMATIVA, calcolaTipoCoppia } = await import('../js/regole.js');
+const INFORMATIVA = `${CONSENSI.privacy} (informativa del ${VERSIONE_INFORMATIVA})`;
 
 async function invia(corpo, conGuasto = false) {
   chiamate = [];
@@ -30,16 +31,16 @@ async function invia(corpo, conGuasto = false) {
 }
 
 const anno = new Date().getFullYear() + 1;
-const passo1 = { passo: 1, nome: 'Prova', cognome: 'Test', email: 'Prova@Example.com', telefono: '333 1234567', privacy: true, sito: '' };
+const passo1 = { passo: 1, nome: 'Prova', email: 'Prova@Example.com', sito: '' };
 const { lasciapassare } = (await invia(passo1)).dati;
-const passo2 = { passo: 2, lasciapassare, dataMatrimonio: `${anno}-06`, citta: 'Prova', invitati: '50-100', budget: '15-30', location: 'cercando', stili: ['mare', 'mare'] };
+const passo2 = { passo: 2, lasciapassare, dataMatrimonio: `${anno}-06`, citta: 'Prova', invitati: '50-100', budget: '15-30', location: 'cercando', servizi: ['foto', 'foto'], stili: ['mare', 'mare'] };
 
 test('passo 1: salva nel database con i soli consensi dati', async () => {
   const senza = await invia(passo1);
   assert.equal(senza.stato, 200);
   assert.ok(senza.db[0].url.endsWith('/rest/v1/rpc/registra_iscrizione'));
   assert.deepEqual(senza.db[0].corpo, {
-    p_nome: 'Prova', p_cognome: 'Test', p_email: 'prova@example.com', p_telefono: '+393331234567', p_consensi: { privacy: CONSENSI.privacy },
+    p_nome: 'Prova', p_email: 'prova@example.com', p_consensi: { privacy: INFORMATIVA }, p_provenienza: null,
   });
   assert.equal(senza.db[0].headers.apikey, 'segreta');
 
@@ -47,28 +48,49 @@ test('passo 1: salva nel database con i soli consensi dati', async () => {
   assert.deepEqual(Object.keys(con.db[0].corpo.p_consensi), ['privacy', 'email']);
 });
 
-test('passo 1: senza privacy non si salva niente', async () => {
-  const r = await invia({ ...passo1, privacy: false });
-  assert.equal(r.stato, 422);
-  assert.equal(chiamate.length, 0);
+test('passo 1: senza nome o con un\'email sbagliata non si salva niente', async () => {
+  for (const [sbagliato, campo] of [[{ nome: ' ' }, 'nome'], [{ email: 'prova@' }, 'email'], [{ email: undefined }, 'email']]) {
+    const r = await invia({ ...passo1, ...sbagliato });
+    assert.deepEqual([r.stato, r.dati.campo], [422, campo]);
+    assert.equal(chiamate.length, 0);
+  }
+});
+
+test('passo 1: la provenienza si salva pulita, il resto si scarta', async () => {
+  const r = await invia({ ...passo1, provenienza: { canale: ' Instagram ', campagna: 'x'.repeat(200), altro: 'no', contenuto: { a: 1 } } });
+  assert.deepEqual(r.db[0].corpo.p_provenienza, { canale: 'instagram', campagna: 'x'.repeat(80) });
+  for (const vuota of [null, 'testo', {}, { canale: '' }]) assert.equal((await invia({ ...passo1, provenienza: vuota })).db[0].corpo.p_provenienza, null);
+});
+
+test('passo 2: il telefono si salva solo con l\'ok al ricontatto', async () => {
+  assert.equal((await invia({ ...passo2, concierge: true, telefono: '333 1234567' })).db[0].corpo.p_telefono, '+393331234567');
+  assert.equal((await invia({ ...passo2, telefono: '333 1234567' })).db[0].corpo.p_telefono, null);
+  assert.equal((await invia({ ...passo2, concierge: true, telefono: '' })).stato, 200);
+  assert.deepEqual((({ stato, dati }) => [stato, dati.campo])(await invia({ ...passo2, concierge: true, telefono: '12' })), [422, 'telefono']);
+});
+
+test('chi non sa ancora il budget non diventa una coppia calda', () => {
+  const coppia = { dataMatrimonio: `${anno}-01`, location: 'cercando', consensoConcierge: true };
+  assert.equal(calcolaTipoCoppia({ ...coppia, budget: '15-30' }), 'calda');
+  assert.equal(calcolaTipoCoppia({ ...coppia, budget: 'non-so' }), 'tiepida');
 });
 
 test('passo 2: codici, data e consensi arrivano al database', async () => {
   const r = await invia({ ...passo2, concierge: true });
   assert.equal(r.stato, 200);
   assert.deepEqual(r.db[0].corpo, {
-    p_email: 'prova@example.com', p_data: `${anno}-06-01`, p_data_non_decisa: false, p_citta: 'Prova', p_invitati: '50-100',
-    p_budget: '15-30', p_location: 'cercando', p_stili: ['mare'], p_consensi: { ricontatto: CONSENSI.ricontatto },
+    p_email: 'prova@example.com', p_telefono: null, p_data: `${anno}-06-01`, p_data_non_decisa: false, p_citta: 'Prova', p_invitati: '50-100',
+    p_budget: '15-30', p_location: 'cercando', p_servizi: ['foto'], p_stili: ['mare'], p_consensi: { privacy: INFORMATIVA, ricontatto: CONSENSI.ricontatto },
   });
 });
 
 test('passo 2: vale solo un sì vero', async () => {
   const r = await invia({ ...passo2, concierge: 'false', fornitori: 'on' });
-  assert.deepEqual(r.db[0].corpo.p_consensi, {});
+  assert.deepEqual(r.db[0].corpo.p_consensi, { privacy: INFORMATIVA });
 });
 
 test('passo 2: scelte inventate rifiutate', async () => {
-  for (const sbagliata of [{ budget: 'gratis' }, { stili: ['mare', 'x'] }, { dataMatrimonio: '2020-01' }, { dataMatrimonio: 'x' }]) {
+  for (const sbagliata of [{ budget: 'gratis' }, { stili: ['mare', 'x'] }, { servizi: ['x'] }, { dataMatrimonio: '2020-01' }, { dataMatrimonio: 'x' }]) {
     assert.equal((await invia({ ...passo2, ...sbagliata })).stato, 422, JSON.stringify(sbagliata));
     assert.equal(chiamate.length, 0);
   }
@@ -100,10 +122,17 @@ test('lasciapassare falso rifiutato, spam scartato in silenzio', async () => {
 
 test('i testi dei consensi salvati sono quelli mostrati nel form', async () => {
   const html = await readFile(new URL('../index.html', import.meta.url), 'utf8');
-  const caselle = { privacy: 'privacy', email: 'newsletter', ricontatto: 'concierge', fornitori: 'fornitori' };
+  const caselle = { email: 'newsletter', ricontatto: 'concierge', fornitori: 'fornitori' };
   for (const [tipo, name] of Object.entries(caselle)) {
     const [, testo] = html.match(new RegExp(`name="${name}"[^>]*>\\s*<span>(.*?)</span>\\s*</label>`, 's'));
     const pulito = testo.replace(/<span class="optional">.*$/s, '').replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim();
     assert.equal(CONSENSI[tipo], pulito, `Il testo di "${tipo}" in js/regole.js è diverso da index.html`);
   }
+
+  // L'informativa è linkata vicino al pulsante di entrambi i passi, e la data è la stessa che si salva
+  const vicinoAlPulsante = [...html.matchAll(/<p[^>]*data-informativa[^>]*>(.*?)<\/p>/gs)].map(([, t]) => t);
+  assert.equal(vicinoAlPulsante.length, 2);
+  for (const t of vicinoAlPulsante) assert.equal(t.replace(/<[^>]+>/g, ''), CONSENSI.privacy);
+  const informativa = await readFile(new URL('../privacy/index.html', import.meta.url), 'utf8');
+  assert.equal(informativa.match(/data-versione>(.*?)</)[1], VERSIONE_INFORMATIVA);
 });

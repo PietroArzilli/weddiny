@@ -1,7 +1,8 @@
 /*
   Weddiny · collegamento con Brevo, che serve per mandare le email
 
-  È l'UNICO file che parla con Brevo. I dati veri stanno nel database: Brevo ne riceve una copia.
+  È l'UNICO file che parla con Brevo: anche le email di conferma (api/_posta.js) passano da chiamaBrevo.
+  I dati veri stanno nel database: Brevo ne riceve una copia.
   Se un giorno cambiate piattaforma si riscrivono solo salvaContatto ed eliminaContatto.
 
   I file in api/ che iniziano con "_" non diventano indirizzi pubblici su Vercel.
@@ -34,18 +35,25 @@ export const ATTRIBUTI = [
   { nome: () => 'INVITATI', tipo: 'text', da: (c) => etichetta('invitati', c.invitati) },
   { nome: () => 'BUDGET', tipo: 'text', da: (c) => etichetta('budget', c.budget) },
   { nome: () => 'LOCATION', tipo: 'text', da: (c) => etichetta('location', c.location) },
+  { nome: () => 'SERVIZI', tipo: 'text', da: (c) => c.servizi.map((s) => etichetta('servizi', s)).join(', ') },
   { nome: () => 'STILE', tipo: 'text', da: (c) => c.stili.map((s) => etichetta('stili', s)).join(', ') },
   { nome: () => 'TIPO_COPPIA', tipo: 'text', da: (c, tipo) => tipo },
+  { nome: () => 'CANALE', tipo: 'text', da: (c) => c.provenienza?.canale },
+  { nome: () => 'CAMPAGNA', tipo: 'text', da: (c) => c.provenienza?.campagna },
+  { nome: () => 'EMAIL_CONFERMATA', tipo: 'boolean', da: (c) => Boolean(c.email_confermata_il) },
   { nome: () => 'CONSENSO_EMAIL', tipo: 'boolean', da: (c) => c.consenso_email },
   { nome: () => 'CONSENSO_RICONTATTO', tipo: 'boolean', da: (c) => c.consenso_ricontatto },
   { nome: () => 'CONSENSO_FORNITORI', tipo: 'boolean', da: (c) => c.consenso_fornitori },
 ];
 
+// Consigli e proposte solo a chi ha confermato l'indirizzo. Chi si è iscritto prima che la conferma esistesse non l'ha mai ricevuta e vale lo stesso
+const puoRicevere = (c) => c.consenso_email && Boolean(c.email_confermata_il || !c.conferma_inviata_il);
+
 /* In quali liste sta una coppia. Una revoca la toglie dalla lista */
 export const LISTE = [
   { nome: 'Iscritti', variabile: 'BREVO_LISTA_ISCRITTI', dentro: () => true },
   { nome: 'Calde', variabile: 'BREVO_LISTA_CALDE', dentro: (c, tipo) => tipo === 'calda' },
-  { nome: 'Newsletter', variabile: 'BREVO_LISTA_NEWSLETTER', dentro: (c) => c.consenso_email },
+  { nome: 'Newsletter', variabile: 'BREVO_LISTA_NEWSLETTER', dentro: puoRicevere },
 ];
 
 function idLista({ nome, variabile }) {

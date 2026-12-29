@@ -2,6 +2,7 @@
   Weddiny · /api/accessi: chi può entrare nell'area privata
 
   POST   { email, nome }  crea un link di accesso valido 24 ore: invito per chi è nuovo, nuova password per chi c'è già
+  PUT    { utente }       azzera la verifica in due passi di chi ha perso il telefono: al prossimo accesso la rifà
   DELETE { utente }       toglie l'accesso a una persona
 
   Può usarlo solo chi è già nel team: si controlla l'accesso di chi chiama prima di usare la chiave segreta.
@@ -35,6 +36,16 @@ export const POST = perIlTeam(async (corpo) => {
   }
   await chiamaSupabase('POST', '/rest/v1/membri', { utente: link.id, nome, email });
   return risposta(200, { ok: true, tipo, codice: link.hashed_token });
+});
+
+export const PUT = perIlTeam(async (corpo, { io }) => {
+  if (!ID_VALIDO.test(corpo.utente)) return errore(422, 'Persona non valida');
+  if (corpo.utente === io) return errore(422, 'La tua verifica la può azzerare solo un\'altra persona del team');
+  const [membro] = await chiamaSupabase('GET', `/rest/v1/membri?select=utente&utente=eq.${corpo.utente}`);
+  if (!membro) return errore(404, 'Questa persona non è nel team');
+  const fattori = await chiamaSupabase('GET', `/auth/v1/admin/users/${corpo.utente}/factors`);
+  for (const f of fattori || []) await chiamaSupabase('DELETE', `/auth/v1/admin/users/${corpo.utente}/factors/${f.id}`);
+  return risposta(200, { ok: true });
 });
 
 export const DELETE = perIlTeam(async (corpo, { io }) => {

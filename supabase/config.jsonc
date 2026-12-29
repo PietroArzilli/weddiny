@@ -25,7 +25,9 @@
       "secure_password_change": true,
       // I link di invito valgono 24 ore
       "otp_expiry": 86400
-    }
+    },
+    // Verifica in due passi con un'app di codici: senza, dall'area privata non si vede nessun dato
+    "mfa": { "totp": { "enroll_enabled": true, "verify_enabled": true } }
   },
 
   // Non servono a questo progetto

@@ -14,7 +14,7 @@ const TIPI = {
   '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8',
   '.svg': 'image/svg+xml', '.webp': 'image/webp', '.jpg': 'image/jpeg', '.pdf': 'application/pdf',
 };
-const PUBBLICI = /^\/(index\.html$|(area|assets|css|js)\/)/;
+const PUBBLICI = /^\/(index\.html$|(area|assets|conferma|cookie|css|js|privacy)\/)/;
 
 const { headers: regole = [] } = JSON.parse(await readFile(join(RADICE, 'vercel.json'), 'utf8'));
 const headerPer = (percorso) => Object.fromEntries(regole
@@ -45,7 +45,7 @@ createServer(async (req, res) => {
       return res.end(Buffer.from(await r.arrayBuffer()));
     }
     let percorso = normalize(decodeURIComponent(url.pathname));
-    if (percorso === '/area') percorso = '/area/';
+    if (/^\/(area|conferma|cookie|privacy)$/.test(percorso)) percorso += '/';
     if (percorso.endsWith('/')) percorso += 'index.html';
     if (!PUBBLICI.test(percorso)) return res.writeHead(404).end('Non trovato');
     const corpo = await readFile(join(RADICE, percorso));

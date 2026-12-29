@@ -5,8 +5,8 @@
 import test, { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { chiamaSupabase, registraIscrizione, registraDettagli } from '../api/_database.js';
-import { POST, DELETE } from '../api/accessi.js';
-import { locale, opzioni, indirizzo, password, browser, accedi, server as accessi, creaPersona, pulisci } from './_comune.mjs';
+import { POST, PUT, DELETE } from '../api/accessi.js';
+import { locale, opzioni, indirizzo, password, browser, accedi, verifica, server as accessi, creaPersona, pulisci } from './_comune.mjs';
 
 const persone = {};
 let coppia;
@@ -15,7 +15,7 @@ before(async () => {
   if (!locale) return;
   persone.membro = await creaPersona('membro', { nelTeam: true });
   persone.estraneo = await creaPersona('estraneo', { nelTeam: false });
-  coppia = await registraIscrizione({ nome: 'Ada', cognome: 'Prova', email: indirizzo('coppia'), telefono: '+393330000000' }, { privacy: 'testo', email: 'testo' });
+  coppia = await registraIscrizione({ nome: 'Ada', email: indirizzo('coppia'), provenienza: { canale: 'instagram' } }, { privacy: 'testo', email: 'testo' });
 });
 after(() => (locale ? pulisci(Object.values(persone)) : undefined));
 
@@ -24,7 +24,10 @@ const TABELLE = ['coppie', 'consensi', 'note', 'membri'];
 test('chi non è entrato non legge e non scrive niente', opzioni, async () => {
   for (const t of TABELLE) assert.ok([401, 403].includes((await browser('GET', `/rest/v1/${t}?select=*`)).stato), t);
   for (const [nome, corpo] of [
-    ['registra_iscrizione', { p_nome: 'x', p_cognome: 'x', p_email: 'x@example.com', p_telefono: '1', p_consensi: {} }],
+    ['registra_iscrizione', { p_nome: 'x', p_email: 'x@example.com', p_consensi: {}, p_provenienza: null }],
+    ['prenota_conferma', { p_coppia: coppia }],
+    ['prenota_promemoria', { p_quanti: 1 }],
+    ['conferma_email', { p_coppia: coppia }],
     ['revoca_consenso', { p_coppia: coppia, p_tipo: 'email' }],
   ]) assert.ok([401, 403, 404].includes((await browser('POST', `/rest/v1/rpc/${nome}`, corpo)).stato), nome);
 });
@@ -46,6 +49,14 @@ test('chi ha un account ma non è nel team non vede niente e non può aggiungers
   assert.equal((await accessi(POST, { email: indirizzo('amico'), nome: 'x' }, token)).stato, 401);
 });
 
+test('con la sola password, senza il codice dell\'app, il team non vede e non cambia niente', opzioni, async () => {
+  const { soloPassword } = persone.membro;
+  for (const t of TABELLE) assert.deepEqual((await browser('GET', `/rest/v1/${t}?select=*`, undefined, soloPassword)).dati, [], t);
+  assert.deepEqual((await browser('PATCH', `/rest/v1/coppie?id=eq.${coppia}&select=id`, { stato: 'chiusa' }, soloPassword)).dati, []);
+  assert.equal((await browser('POST', '/rest/v1/rpc/revoca_consenso', { p_coppia: coppia, p_tipo: 'email' }, soloPassword)).stato, 403);
+  assert.equal((await accessi(POST, { email: indirizzo('amico'), nome: 'x' }, soloPassword)).stato, 401);
+});
+
 test('il team vede le coppie e cambia solo lo stato', opzioni, async () => {
   const { token } = persone.membro;
   assert.equal((await browser('GET', `/rest/v1/coppie?id=eq.${coppia}`, undefined, token)).dati.length, 1);
@@ -65,13 +76,13 @@ test('le note hanno sempre il nome di chi le scrive', opzioni, async () => {
 
 test('i consensi: un nuovo invio non li cancella, la revoca sì e resta scritta', opzioni, async () => {
   const email = indirizzo('coppia');
-  await registraIscrizione({ nome: 'Ada', cognome: 'Nuova', email, telefono: '+393331111111' }, { privacy: 'testo' });
-  await registraDettagli(email, { dataMatrimonio: '2030-05', dataNonDecisa: false, citta: 'Lago', invitati: null, budget: '15-30', location: null, stili: ['mare'] }, { ricontatto: 'sì' });
-  await registraDettagli(email, { dataMatrimonio: null, dataNonDecisa: false, citta: '', invitati: '50-100', budget: null, location: null, stili: [] }, {});
+  await registraIscrizione({ nome: 'Adele', email, provenienza: { canale: 'tiktok' } }, { privacy: 'testo' });
+  await registraDettagli(email, { telefono: '+393331111111', servizi: ['foto'], dataMatrimonio: '2030-05', dataNonDecisa: false, citta: 'Lago', invitati: null, budget: '15-30', location: null, stili: ['mare'] }, { ricontatto: 'sì' });
+  await registraDettagli(email, { telefono: null, servizi: [], dataMatrimonio: null, dataNonDecisa: false, citta: '', invitati: '50-100', budget: null, location: null, stili: [] }, {});
   const [c] = await chiamaSupabase('GET', `/rest/v1/coppie?id=eq.${coppia}`);
   assert.deepEqual(
-    [c.cognome, c.data_matrimonio, c.citta, c.invitati, c.budget, c.stili, c.consenso_email, c.consenso_ricontatto, c.consenso_fornitori],
-    ['Nuova', '2030-05-01', 'Lago', '50-100', '15-30', ['mare'], true, true, false],
+    [c.nome, c.telefono, c.provenienza.canale, c.servizi, c.data_matrimonio, c.citta, c.invitati, c.budget, c.stili, c.consenso_email, c.consenso_ricontatto, c.consenso_fornitori],
+    ['Adele', '+393331111111', 'instagram', ['foto'], '2030-05-01', 'Lago', '50-100', '15-30', ['mare'], true, true, false],
   );
 
   const { token, id } = persone.membro;
@@ -100,8 +111,19 @@ test('inviti: link, password, ingresso, e fuori subito quando si toglie l\'acces
   assert.equal((await browser('PUT', '/auth/v1/user', { password }, sessione.access_token)).stato, 200);
   assert.notEqual((await browser('POST', '/auth/v1/verify', { type: 'recovery', token_hash: secondo.dati.codice })).stato, 200);
 
-  const nuova = (await accedi(email)).access_token;
+  const nuova = await verifica((await accedi(email)).access_token);
   assert.equal((await browser('GET', `/rest/v1/coppie?id=eq.${coppia}`, undefined, nuova)).dati.length, 1);
+
+  // Con la verifica attiva la password non si cambia senza il codice, nemmeno con un link valido
+  const terzo = await accessi(POST, { email }, token);
+  const senzaCodice = (await browser('POST', '/auth/v1/verify', { type: 'recovery', token_hash: terzo.dati.codice })).dati;
+  assert.equal((await browser('PUT', '/auth/v1/user', { password: `${password}x` }, senzaCodice.access_token)).dati.error_code, 'insufficient_aal');
+
+  // Telefono perso: la verifica la azzera un'altra persona, mai da soli
+  assert.equal((await accessi(PUT, { utente: id }, token)).stato, 422);
+  assert.equal((await accessi(PUT, { utente: persone.estraneo.id }, token)).stato, 404);
+  assert.equal((await accessi(PUT, { utente: persone.nuova.id }, token)).stato, 200);
+  assert.deepEqual((await browser('GET', '/auth/v1/user', undefined, (await accedi(email)).access_token)).dati.factors ?? [], []);
 
   assert.equal((await accessi(DELETE, { utente: id }, token)).stato, 422);
   assert.equal((await accessi(DELETE, { utente: persone.estraneo.id }, token)).stato, 404);

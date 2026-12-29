@@ -7,22 +7,11 @@
   3. salva chiave e numeri delle liste su Vercel, solo per il sito pubblicato.
   Si può rilanciare senza danni, per esempio quando si cambia la chiave. Dopo serve un nuovo deploy.
 */
-import { createInterface } from 'node:readline/promises';
-import { Writable } from 'node:stream';
 import { ATTRIBUTI, LISTE, chiamaBrevo } from '../api/_crm.js';
 import { salvaSuVercel } from './_vercel.mjs';
+import { chiedi } from './_chiedi.mjs';
 
 const CARTELLA = 'Sito Weddiny';
-
-async function chiedi(domanda, { nascosta = false } = {}) {
-  if (nascosta) process.stdout.write(domanda);
-  const uscita = nascosta ? new Writable({ write: (_, __, fatto) => fatto() }) : process.stdout;
-  const rl = createInterface({ input: process.stdin, output: uscita, terminal: Boolean(process.stdin.isTTY) });
-  const testo = await rl.question(nascosta ? '' : domanda);
-  rl.close();
-  if (nascosta) process.stdout.write('\n');
-  return testo.trim();
-}
 
 /** Tutte le pagine di un elenco di Brevo */
 async function elenco(brevo, percorso, nome) {

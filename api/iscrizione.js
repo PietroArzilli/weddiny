@@ -2,19 +2,21 @@
   Weddiny · POST /api/iscrizione (funzione serverless su Vercel)
 
   Riceve i due passi del form del club:
-  - passo 1: nome, cognome, email, telefono, consenso privacy, consenso a consigli e proposte via email
-  - passo 2 (facoltativo): dettagli del matrimonio, consenso a essere ricontattati, consenso ai fornitori.
-    I dettagli si salvano anche senza consensi.
+  - passo 1: nome, email, consenso a consigli e proposte via email, da dove arriva la coppia (link della campagna)
+  - passo 2 (facoltativo): dettagli del matrimonio, consenso a essere ricontattati, telefono, consenso ai fornitori.
+    I dettagli si salvano anche senza consensi. Il telefono solo con il consenso a essere ricontattati.
 
   Controlla i dati, scarta lo spam (campo nascosto "sito") e poi:
   1. salva la coppia nel database (api/_database.js): è il passaggio che conta, se fallisce si avvisa la coppia;
-  2. aggiorna Brevo (api/_allinea.js), che serve per le email: se fallisce l'iscrizione resta valida.
+  2. dopo il passo 1 manda l'email per confermare l'indirizzo (api/_posta.js). Il passo 2 non la aspetta;
+  3. aggiorna Brevo (api/_allinea.js), che serve per le email: se fallisce l'iscrizione resta valida.
   Le chiavi restano qui sul server: il browser non le vede mai.
 */
-import { createHmac, timingSafeEqual } from 'node:crypto';
-import { OPZIONI, CONSENSI, ANNI_AVANTI, EMAIL_VALIDA, normalizzaTelefono, mesiDaOggi } from '../js/regole.js';
+import { OPZIONI, CONSENSI, VERSIONE_INFORMATIVA, ANNI_AVANTI, EMAIL_VALIDA, normalizzaTelefono, mesiDaOggi } from '../js/regole.js';
 import { databaseAttivo, online, registraIscrizione, registraDettagli } from './_database.js';
 import { allineaCoppia } from './_allinea.js';
+import { chiediConferma } from './_posta.js';
+import { creaCodice, leggiCodice } from './_firma.js';
 
 const risposta = (stato, dati) => Response.json(dati, { status: stato, headers: { 'cache-control': 'no-store' } });
 const errore = (stato, messaggio, campo) => risposta(stato, { ok: false, errore: messaggio, campo });
@@ -22,6 +24,8 @@ const errore = (stato, messaggio, campo) => risposta(stato, { ok: false, errore:
 const testo = (v, max) => (typeof v === 'string' ? v.trim().replace(/\s+/g, ' ').slice(0, max) : '');
 // { tipo: testo } dei soli consensi dati: finisce nel registro del database
 const consensiDati = (dati) => Object.fromEntries(Object.keys(dati).filter((k) => dati[k]).map((k) => [k, CONSENSI[k]]));
+// Non è un consenso: è la prova di quale informativa era a disposizione al momento dell'invio
+const informativa = () => ({ privacy: `${CONSENSI.privacy} (informativa del ${VERSIONE_INFORMATIVA})` });
 
 // Brevo non deve mai far perdere un'iscrizione già salvata: se non risponde si scrive l'errore nei log e si va avanti.
 // La coppia resta segnata "da mandare" e ci pensa l'area privata alla prima apertura.
@@ -29,57 +33,37 @@ const aggiornaBrevo = (id) => allineaCoppia(id).catch((err) => console.error('[W
 
 const sceltaValida = (gruppo, value) => OPZIONI[gruppo].some((o) => o.value === value);
 
-/*
-  LASCIAPASSARE TRA PASSO 1 E PASSO 2
-  Dopo il passo 1 il server consegna un codice firmato che contiene l'email e vale un'ora.
-  Il passo 2 lo rimanda indietro: così nessuno può modificare la scheda di un'altra persona
-  conoscendo solo la sua email. Per firmare usa la chiave segreta di Supabase, quindi non serve un'altra variabile.
-*/
-const DURATA_LASCIAPASSARE_MS = 60 * 60 * 1000;
-const segreto = () => process.env.SUPABASE_SECRET_KEY || 'weddiny-sviluppo-locale';
-const firma = (dati) => createHmac('sha256', segreto()).update(dati).digest('base64url');
-
-function creaLasciapassare(email) {
-  const dati = `${Buffer.from(email).toString('base64url')}.${Date.now() + DURATA_LASCIAPASSARE_MS}`;
-  return `${dati}.${firma(dati)}`;
-}
-
-function leggiLasciapassare(codice) {
-  if (typeof codice !== 'string') return null;
-  const [emailB64, scadenza, f] = codice.split('.');
-  if (!emailB64 || !scadenza || !f) return null;
-  const attesa = Buffer.from(firma(`${emailB64}.${scadenza}`));
-  const ricevuta = Buffer.from(f);
-  if (attesa.length !== ricevuta.length || !timingSafeEqual(attesa, ricevuta)) return null;
-  if (Number(scadenza) < Date.now()) return null;
-  return Buffer.from(emailB64, 'base64url').toString();
+// Da quale canale, campagna e post arriva la coppia: sono le parole scritte nel link (vedi README, "Misurazione")
+function leggiProvenienza(p) {
+  if (!p || typeof p !== 'object') return null;
+  const pulita = Object.fromEntries(['canale', 'mezzo', 'campagna', 'contenuto'].map((k) => [k, testo(p[k], 80).toLowerCase()]).filter(([, v]) => v));
+  return Object.keys(pulita).length ? pulita : null;
 }
 
 /* ---------- Passo 1 ---------- */
 async function passo1(b) {
   const nome = testo(b.nome, 60);
-  const cognome = testo(b.cognome, 60);
   const email = testo(b.email, 254).toLowerCase();
-  const telefono = normalizzaTelefono(b.telefono);
 
   if (!nome) return errore(422, 'Inserisci il nome', 'nome');
-  if (!cognome) return errore(422, 'Inserisci il cognome', 'cognome');
   if (!EMAIL_VALIDA.test(email)) return errore(422, 'Controlla l\'email: sembra mancare qualcosa', 'email');
-  if (!telefono) return errore(422, 'Controlla il numero di telefono', 'telefono');
-  if (b.privacy !== true) return errore(422, 'Serve il consenso alla privacy per iscriverti', 'privacy');
 
+  const provenienza = leggiProvenienza(b.provenienza);
+  let conferma = false;
   if (databaseAttivo()) {
-    const id = await registraIscrizione({ email, nome, cognome, telefono }, consensiDati({ privacy: true, email: b.newsletter === true }));
+    const id = await registraIscrizione({ email, nome, provenienza }, { ...informativa(), ...consensiDati({ email: b.newsletter === true }) });
+    conferma = await chiediConferma(id);
     await aggiornaBrevo(id);
   } else {
-    console.info('[Weddiny] Database non collegato: passo 1 simulato', { nome, cognome, email, telefono });
+    console.info('[Weddiny] Database non collegato: passo 1 simulato', { nome, email, provenienza });
   }
-  return risposta(200, { ok: true, lasciapassare: creaLasciapassare(email) });
+  // "conferma" vero = è partita un'email, la pagina dice di controllare la posta
+  return risposta(200, { ok: true, conferma, lasciapassare: creaCodice('passo2', email) });
 }
 
 /* ---------- Passo 2 ---------- */
 async function passo2(b) {
-  const email = leggiLasciapassare(b.lasciapassare);
+  const email = leggiCodice('passo2', b.lasciapassare);
   if (!email) return errore(401, 'La sessione è scaduta. Ricarica la pagina e iscriviti di nuovo');
 
   // Data: 'AAAA-MM' oppure null ("non ancora decisa")
@@ -95,14 +79,21 @@ async function passo2(b) {
 
   // Le scelte si salvano con il codice di js/regole.js. Vuoto = non risposto
   const scelte = Object.fromEntries(['invitati', 'budget', 'location'].map((campo) => [campo, b[campo] || null]));
-  const stili = Array.isArray(b.stili) ? [...new Set(b.stili)] : [];
-  if (Object.entries(scelte).some(([campo, v]) => v !== null && !sceltaValida(campo, v)) || !stili.every((v) => sceltaValida('stili', v))) {
+  const [servizi, stili] = ['servizi', 'stili'].map((campo) => (Array.isArray(b[campo]) ? [...new Set(b[campo])] : []));
+  if (Object.entries(scelte).some(([campo, v]) => v !== null && !sceltaValida(campo, v))
+    || !servizi.every((v) => sceltaValida('servizi', v)) || !stili.every((v) => sceltaValida('stili', v))) {
     return errore(422, 'Una delle scelte non è valida. Ricarica la pagina e riprova');
   }
 
-  const dettagli = { dataMatrimonio, dataNonDecisa: b.dataNonDecisa === true, citta: testo(b.citta, 80), ...scelte, stili };
   // Facoltativi: vale solo un sì esplicito
-  const consensi = consensiDati({ ricontatto: b.concierge === true, fornitori: b.fornitori === true });
+  const ricontatto = b.concierge === true;
+  // Il telefono serve solo a chi accetta di essere ricontattato: senza quel sì non si salva
+  const conTelefono = ricontatto && typeof b.telefono === 'string' && b.telefono.trim() !== '';
+  const telefono = conTelefono ? normalizzaTelefono(b.telefono) : null;
+  if (conTelefono && !telefono) return errore(422, 'Controlla il numero di telefono', 'telefono');
+
+  const dettagli = { telefono, dataMatrimonio, dataNonDecisa: b.dataNonDecisa === true, citta: testo(b.citta, 80), ...scelte, servizi, stili };
+  const consensi = { ...informativa(), ...consensiDati({ ricontatto, fornitori: b.fornitori === true }) };
   if (databaseAttivo()) {
     await aggiornaBrevo(await registraDettagli(email, dettagli, consensi));
   } else {

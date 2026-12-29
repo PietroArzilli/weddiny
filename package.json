@@ -13,6 +13,7 @@
     "db:stato": "npx supabase@3.8.0 status",
     "db:azzera": "npx supabase@3.8.0 db reset",
     "brevo:prepara": "node strumenti/prepara-brevo.mjs",
+    "posta:prepara": "node strumenti/prepara-posta.mjs",
     "chiavi:vercel": "node strumenti/chiavi-su-vercel.mjs",
     "test": "node --env-file-if-exists=.env --test 'prove/*.test.mjs'",
     "aggiorna": "git switch main && git pull"
