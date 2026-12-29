@@ -14,5 +14,9 @@ dist/
 # Segreti e file locali
 .env
 .env.*
+!.env.example
 *.log
 .claude/settings.local.json
+
+# Vercel (cartella creata da "vercel link")
+.vercel

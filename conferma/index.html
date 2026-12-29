@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Conferma dell'indirizzo · Weddiny</title>
+  <meta name="description" content="Conferma dell'indirizzo email per il club di Weddiny.">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="theme-color" content="#FFFBED">
+  <link rel="icon" href="../assets/logo/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght,SOFT,WONK@9..144,300..600,0..100,0..1&family=Inter+Tight:wght@400;500;600;700&display=swap">
+  <link rel="stylesheet" href="../js/vendor/lenis-1.3.26.css">
+  <link rel="stylesheet" href="../css/style.css">
+</head>
+<body>
+  <a class="skip" href="#main">Vai al contenuto</a>
+  <header class="nav nav--semplice">
+    <div class="nav-inner">
+      <a class="nav-logo" href="../" aria-label="Weddiny, torna alla pagina principale"><span class="mark mark--sintetico" aria-hidden="true"></span></a>
+      
+    </div>
+  </header>
+
+  <!-- Ci si arriva dal link nell'email di conferma. I testi dei vari casi sono in js/conferma.js -->
+  <main id="main" class="wrap pagina conferma-pagina">
+    <h1 tabindex="-1" data-titolo aria-live="polite">Un momento…</h1>
+    <p data-testo>Stiamo confermando il vostro indirizzo.</p>
+    <noscript><p>Per confermare serve JavaScript attivo. Se non potete accenderlo, scriveteci a weddiny.info@gmail.com.</p></noscript>
+    <div>
+      <a class="btn btn--primary" href="../assets/pdf/weddiny-book.pdf" download="Weddiny - I 10 errori più costosi.pdf" data-book hidden>Scaricate il book</a>
+      <a class="btn btn--primary" href="../#club" data-domande hidden>Rispondete alle domande</a>
+      <button class="btn btn--primary" type="button" data-riprova hidden>Riprovate</button>
+      <a class="btn btn--primary" href="../#club" data-iscriviti hidden>Iscrivetevi di nuovo</a>
+    </div>
+    <p data-instagram-invito hidden>Intanto trovate consigli e domande scomode <a href="https://www.instagram.com/weddiny/" target="_blank" rel="noopener">su Instagram</a>.</p>
+  </main>
+
+  <footer class="footer">
+    <div class="wrap">
+      <div class="footer-bottom">
+        <p>© <span data-year>2026</span> Weddiny · Modern wedding club<br>
+          Romarx Srls · Via Alessandro Fortis 7, 47122 Forlì (FC) · P.&nbsp;IVA&nbsp;04808550406</p>
+        <p class="footer-legale"><a href="../privacy/">Privacy</a> <a href="../cookie/">Cookie</a> <button type="button" data-cookie-preferenze>Preferenze cookie</button></p>
+      </div>
+    </div>
+  </footer>
+
+  <script src="../js/vendor/lenis-1.3.26.min.js"></script>
+  <script type="module" src="../js/conferma.js"></script>
+</body>
+</html>
