@@ -3,4 +3,10 @@ README.md
 .github
 .claude
 .editorconfig
-.env.example
+# I segreti non si caricano mai: online le variabili stanno nelle impostazioni di Vercel
+.env
+.env.*
+supabase
+strumenti
+prove
+*.xlsx

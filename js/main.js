@@ -1,17 +1,11 @@
 /* Weddiny · landing */
 import { OPZIONI, ANNI_AVANTI, EMAIL_VALIDA, normalizzaTelefono } from './regole.js';
+import { avviaCookie } from './cookie.js';
+import { conversione, provenienza } from './misurazione.js';
 
 (() => {
-  // URL del profilo Instagram: cambialo qui e vale per tutti i link della pagina
+  // URL del profilo Instagram: DA CONFERMARE. Cambialo qui e vale per tutti i link della pagina
   const INSTAGRAM_URL = 'https://www.instagram.com/weddiny/';
-
-  /*
-    CONSEGNA DEL BOOK (PDF in omaggio)
-    'email'    → lo manda Brevo con un'automazione quando il contatto entra nella lista "Iscritti"
-    'download' → dopo il passo 1 compare il pulsante per scaricarlo da assets/pdf/
-    'entrambi' → tutte e due le cose
-  */
-  const CONSEGNA_PDF = 'email';
 
   const root = document.documentElement;
   root.classList.add('js');
@@ -19,6 +13,10 @@ import { OPZIONI, ANNI_AVANTI, EMAIL_VALIDA, normalizzaTelefono } from './regole
 
   document.querySelectorAll('[data-instagram]').forEach((a) => { a.href = INSTAGRAM_URL; });
   document.querySelectorAll('[data-year]').forEach((el) => { el.textContent = new Date().getFullYear(); });
+
+  // Si legge subito: dopo, l'indirizzo della pagina può cambiare
+  const arrivoDa = provenienza();
+  avviaCookie();
 
   /* Lenis: scroll morbido + ancore */
   const navH = () => document.querySelector('[data-nav]').offsetHeight;
@@ -82,11 +80,12 @@ import { OPZIONI, ANNI_AVANTI, EMAIL_VALIDA, normalizzaTelefono } from './regole
     const fine = box.querySelector('[data-fine]');
     const LOCALE = ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname);
     // "npm run dev" (porta 4321) serve solo i file, senza server: lì l'invio è sempre simulato.
-    // Per provare il server vero usa "npm run dev:api" (porta 3000).
+    // Per provare il server vero usa "npm run dev:api" (porta 4322).
     const SOLO_FILE = LOCALE && location.port === '4321';
     const ERRORE_GENERICO = 'Qualcosa non è andato. Riprova tra un momento';
     let lasciapassare = '';
     let nome = '';
+    let postaDaGuardare = false; // vero se è partita l'email per confermare l'indirizzo
 
     // Scelte a pillola del passo 2
     box.querySelectorAll('[data-opzioni]').forEach((wrap) => {
@@ -142,14 +141,21 @@ import { OPZIONI, ANNI_AVANTI, EMAIL_VALIDA, normalizzaTelefono } from './regole
     const mostra = (daNascondere, daMostrare, titolo) => {
       if (daNascondere) daNascondere.hidden = true;
       daMostrare.hidden = false;
-      titolo.focus();
+      titolo.focus({ preventScroll: true });
+      // Il form cambia altezza di colpo e Safari lascia la pagina dov'era, cioè sul footer: si riporta la scheda sotto il menu.
+      // Se il messaggio nuovo si vede già bene, la pagina non si muove
+      const { top } = titolo.getBoundingClientRect();
+      if (top > navH() && box.getBoundingClientRect().top > 0 && top < window.innerHeight * 0.6) return;
+      const y = box.getBoundingClientRect().top + window.scrollY - navH() - 16;
+      if (window.lenis) window.lenis.scrollTo(y, { immediate: true, force: true });
+      else window.scrollTo(0, y);
     };
 
     // Invio al server. In locale con "npm run dev" il server non c'è: l'invio viene simulato.
     const simula = async (dati) => {
       await new Promise((r) => setTimeout(r, 600));
       console.info('[Weddiny] Server non attivo (npm run dev): invio simulato. Per provare il server usa npm run dev:api', dati);
-      return { ok: true, lasciapassare: 'simulato', richiamo: false };
+      return { ok: true, conferma: false, lasciapassare: 'simulato' }; // ramo demo: non parte nessuna email da controllare
     };
     const invia = async (dati) => {
       if (!endpoint || SOLO_FILE) return simula(dati);
@@ -178,15 +184,10 @@ import { OPZIONI, ANNI_AVANTI, EMAIL_VALIDA, normalizzaTelefono } from './regole
 
       const campo = (n) => passo1.elements[n];
       const valore = (n) => campo(n).value.trim();
-      const telefono = normalizzaTelefono(valore('telefono'));
       const controlli = [
-        [campo('nome'), !valore('nome'), 'Inserisci nome e cognome per entrare nel club'],
-        [campo('cognome'), !valore('cognome'), 'Inserisci nome e cognome per entrare nel club'],
+        [campo('nome'), !valore('nome'), 'Inserisci il nome per entrare nel club'],
         [campo('email'), !valore('email'), 'Inserisci l\'email per entrare nel club'],
         [campo('email'), valore('email') && !EMAIL_VALIDA.test(valore('email')), 'Controlla l\'email: sembra mancare qualcosa'],
-        [campo('telefono'), !valore('telefono'), 'Inserisci il telefono per entrare nel club'],
-        [campo('telefono'), valore('telefono') && !telefono, 'Controlla il numero di telefono: sembra mancare qualcosa'],
-        [campo('privacy'), !campo('privacy').checked, 'Serve il consenso alla privacy per iscriverti'],
       ];
       // Segna tutti i campi da sistemare, ma porta il cursore sul primo
       const sbagliati = new Set(controlli.filter(([, ko]) => ko).map(([el]) => el));
@@ -198,10 +199,8 @@ import { OPZIONI, ANNI_AVANTI, EMAIL_VALIDA, normalizzaTelefono } from './regole
       const r = await invia({
         passo: 1,
         nome: valore('nome'),
-        cognome: valore('cognome'),
         email: valore('email'),
-        telefono,
-        privacy: true,
+        provenienza: arrivoDa,
         newsletter: campo('newsletter').checked,
         sito: campo('sito').value,
       });
@@ -210,12 +209,16 @@ import { OPZIONI, ANNI_AVANTI, EMAIL_VALIDA, normalizzaTelefono } from './regole
         return errore(passo1, r.errore, r.campo && campo(r.campo));
       }
 
+      conversione('Lead');
       lasciapassare = r.lasciapassare;
       nome = valore('nome');
+      postaDaGuardare = r.conferma === true;
       const titolo = conferma.querySelector('[data-conferma-titolo]');
       titolo.textContent = `Benvenuti nel club, ${nome}.`;
-      conferma.querySelector('[data-conferma-pdf-email]').hidden = CONSEGNA_PDF === 'download';
-      conferma.querySelector('[data-conferma-pdf-download]').hidden = CONSEGNA_PDF === 'email';
+      if (postaDaGuardare) {
+        conferma.querySelector('[data-conferma-testo]').textContent = 'Manca un passaggio: controllate la posta e aprite il link che vi abbiamo mandato. '
+          + 'Se dopo cinque minuti non lo vedete, guardate nello spam o nella scheda Promozioni.';
+      }
       passo2.hidden = false;
       mostra(passo1, conferma, titolo);
     });
@@ -223,14 +226,39 @@ import { OPZIONI, ANNI_AVANTI, EMAIL_VALIDA, normalizzaTelefono } from './regole
     /* Passo 2 */
     const ringrazia = (esito) => {
       const testi = {
-        calda: ['Grazie, ci sentiamo presto.', 'Il nostro concierge vi chiama entro 48 ore al numero che ci avete lasciato.'],
-        inviato: ['Grazie, abbiamo i vostri dettagli.', 'Ci servono per darvi una mano al momento giusto. A presto nel club.'],
-        saltato: ['Tutto pronto, a presto.', 'Se più avanti vi serve una mano con l\'organizzazione, scriveteci su Instagram.'],
+        book: ['Grazie, il book è vostro.', 'Scaricatelo qui sotto e tenetelo a portata di mano.'],
+        inviato: ['Grazie, abbiamo i vostri dettagli.', 'Ci aiutano a capire cosa vi serve. A presto nel club.'],
+        saltato: ['Tutto pronto, a presto.', 'Se più avanti volete raccontarci altro, scriveteci.'],
       };
       const titolo = fine.querySelector('[data-fine-titolo]');
       [titolo.textContent, fine.querySelector('[data-fine-testo]').textContent] = testi[esito];
+      // Il book si sblocca solo con il consenso a essere ricontattati
+      fine.querySelector('[data-book]').hidden = esito !== 'book';
+      // L'avviso sulla posta resta: finché non aprono il link l'indirizzo non è confermato
+      conferma.querySelector('[data-conferma-testo]').hidden = !postaDaGuardare;
       mostra(passo2, fine, titolo);
     };
+
+    // Il telefono si chiede solo a chi accetta di essere ricontattato
+    const casellaRicontatto = passo2.elements.concierge;
+    const telefono = passo2.elements.telefono;
+    casellaRicontatto.addEventListener('change', () => {
+      passo2.querySelector('[data-telefono]').hidden = !casellaRicontatto.checked;
+      telefono.disabled = !casellaRicontatto.checked;
+    });
+    telefono.disabled = true;
+
+    // Dalla pagina di conferma (conferma/) si torna qui per rispondere alle domande saltate
+    try {
+      const daConferma = sessionStorage.getItem('weddiny-passo2');
+      if (daConferma) {
+        sessionStorage.removeItem('weddiny-passo2');
+        lasciapassare = daConferma;
+        conferma.querySelector('[data-conferma-titolo]').textContent = 'Il vostro indirizzo è confermato.';
+        conferma.querySelector('[data-conferma-testo]').textContent = 'Manca solo il book, se lo volete.';
+        [passo1.hidden, conferma.hidden, passo2.hidden] = [true, false, false];
+      }
+    } catch { /* il browser non permette di salvare: resta il form normale */ }
 
     passo2.querySelector('[data-salta]').addEventListener('click', () => ringrazia('saltato'));
 
@@ -241,9 +269,11 @@ import { OPZIONI, ANNI_AVANTI, EMAIL_VALIDA, normalizzaTelefono } from './regole
       s.textContent = '';
 
       const f = new FormData(passo2);
-      const concierge = passo2.elements.concierge;
-      [mese, anno].forEach((el) => segna(el, false));
-      segna(concierge, false);
+      [mese, anno, telefono].forEach((el) => segna(el, false));
+
+      // Nessun campo è obbligatorio, ma un invio del tutto vuoto non serve a niente
+      const vuoto = [...f.values()].every((v) => !v.trim());
+      if (vuoto) return errore(passo2, 'Compilate almeno una risposta, oppure saltate questo passo');
 
       let dataMatrimonio = null;
       if (!nonDecisa.checked && (mese.value || anno.value)) {
@@ -254,8 +284,9 @@ import { OPZIONI, ANNI_AVANTI, EMAIL_VALIDA, normalizzaTelefono } from './regole
         const passata = Number(anno.value) === oggi.getFullYear() && Number(mese.value) < oggi.getMonth() + 1;
         if (passata) return errore(passo2, 'Questa data è già passata: controllate mese e anno', mese);
       }
-      if (!concierge.checked) {
-        return errore(passo2, 'Per mandarci i dettagli serve il consenso a essere ricontattati. Oppure saltate questo passo', concierge);
+
+      if (!telefono.disabled && telefono.value.trim() && !normalizzaTelefono(telefono.value)) {
+        return errore(passo2, 'Controllate il numero di telefono: sembra mancare qualcosa', telefono);
       }
 
       occupato(passo2, true, 'Invio in corso…');
@@ -263,19 +294,22 @@ import { OPZIONI, ANNI_AVANTI, EMAIL_VALIDA, normalizzaTelefono } from './regole
         passo: 2,
         lasciapassare,
         dataMatrimonio,
+        dataNonDecisa: nonDecisa.checked,
         citta: f.get('citta').trim(),
         invitati: f.get('invitati'),
         budget: f.get('budget'),
         location: f.get('location'),
+        servizi: f.getAll('servizi'),
         stili: f.getAll('stili'),
-        concierge: true,
+        telefono: f.get('telefono') || '',
+        concierge: f.has('concierge'),
+        fornitori: f.has('fornitori'),
       });
       if (!r.ok) {
         occupato(passo2, false);
-        const campi = { data: mese, concierge };
-        return errore(passo2, r.errore, campi[r.campo]);
+        return errore(passo2, r.errore, { data: mese, telefono }[r.campo]);
       }
-      ringrazia(r.richiamo ? 'calda' : 'inviato');
+      ringrazia(f.has('concierge') ? 'book' : 'inviato');
     });
 
     // Mentre si corregge, toglie il rosso dal campo

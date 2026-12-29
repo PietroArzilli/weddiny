@@ -4,8 +4,8 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Weddiny · Modern wedding club</title>
-  <meta name="claude:search" content="Landing page di Weddiny, un wedding club su Instagram per futuri sposi. Si scorrono hero fotografica, manifesto, contenuti del club, anteprima del feed, passaggi e testimonianze, e ci si iscrive con un form. Stile romantico ed editoriale: crema, viola Weddiny, lettering corsivo e serif morbido. Simile a una vetrina per wedding influencer o a una newsletter.">
-  <meta name="description" content="Weddiny è il modern wedding club che accompagna gli sposi dal sì alla festa: guide pratiche, matrimoni veri e una community che ci sta passando adesso.">
+  <meta name="claude:search" content="Landing page di Weddiny, un wedding club su Instagram per futuri sposi. Si scorrono hero fotografica, manifesto, contenuti del club, anteprima del feed e passaggi, e ci si iscrive con un form. Stile romantico ed editoriale: crema, viola Weddiny, lettering corsivo e serif morbido. Simile a una vetrina per wedding influencer o a una newsletter.">
+  <meta name="description" content="Weddiny è il modern wedding club che accompagna gli sposi dal sì alla festa: guide pratiche, domande scomode e scadenze, con il book «I 10 errori più costosi» in omaggio per chi accetta di essere ricontattato.">
   <meta name="theme-color" content="#FFFBED">
   <link rel="icon" href="assets/logo/favicon.svg" type="image/svg+xml">
   <script>document.documentElement.classList.add('js')</script>
@@ -30,7 +30,7 @@
   <link rel="preload" as="image" href="assets/img/hero-desktop.webp" media="(min-width: 768px)">
   <link rel="preload" as="image" href="assets/img/hero-mobile.webp" media="(max-width: 767px)">
 
-  <link rel="stylesheet" href="https://unpkg.com/lenis@1.3.26/dist/lenis.css">
+  <link rel="stylesheet" href="js/vendor/lenis-1.3.26.css">
   <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
@@ -45,8 +45,7 @@
         <a href="#manifesto">Il club</a>
         <a href="#cosa-trovi">Cosa trovi</a>
         <a href="#come-funziona">Come funziona</a>
-        <a href="#voci">Gli sposi</a>
-        <a href="https://www.instagram.com/weddiny/" target="_blank" rel="noopener" data-instagram>Instagram</a>
+        <a href="#chi-siamo">Chi siamo</a>
       </nav>
       <div class="nav-actions">
         <a class="btn btn--primary btn--sm" href="#club">Entra nel club</a>
@@ -65,7 +64,7 @@
         <div class="hero-media">
           <picture>
             <source media="(max-width: 767px)" srcset="assets/img/hero-mobile.webp" width="830" height="1272">
-            <img src="assets/img/hero-desktop.webp" width="1830" height="1072" alt="Due sposi si baciano sotto un cielo azzurro, lei con il velo e le braccia alzate" fetchpriority="high" decoding="async">
+            <img src="assets/img/hero-desktop.webp" width="1548" height="1072" alt="Due sposi si baciano sotto un cielo azzurro, lei con il velo e le braccia alzate" fetchpriority="high" decoding="async">
           </picture>
           <span class="hero-scrim" aria-hidden="true"></span>
         </div>
@@ -77,18 +76,43 @@
             <span class="display">Lo voglio</span>
           </h1>
           <div class="hero-sub">
-            <p>Weddiny è il modern wedding club che vi accompagna dal sì alla festa: guide pratiche, matrimoni veri e una community di sposi che ci sta passando adesso.</p>
+            <p>Weddiny è il modern wedding club che vi accompagna dal sì alla festa. Se ci date l'ok a ricontattarvi, il book con i 10 errori più costosi è in omaggio.</p>
             <div class="actions">
-              <a class="btn btn--primary" href="#club">Entra nel club</a>
-              <a class="btn btn--link" href="https://www.instagram.com/weddiny/" target="_blank" rel="noopener" data-instagram>Seguici su Instagram <span aria-hidden="true">→</span></a>
+              <a class="btn btn--primary" href="#club">Ricevi il book gratis</a>
             </div>
-            <p class="hero-note" data-segnaposto="Confermare: iscrizione gratuita?">Iscrizione gratuita, vi cancellate quando volete</p>
+            <p class="hero-note">Iscrizione gratuita, vi cancellate quando volete</p>
           </div>
         </div>
       </div>
     </section>
 
-    <!-- MANIFESTO: il naming dal deck (Wedding + Jiminy, Destiny) -->
+    <!-- IL BOOK: titolo, contenuto, copertina e una pagina vera. Il file è assets/pdf/weddiny-book.pdf: se cambia, vanno aggiornate anche queste righe e le due immagini -->
+    <section class="section book" id="book" aria-labelledby="book-title">
+      <div class="wrap book-grid">
+        <div class="book-media" data-reveal>
+          <img class="book-pagina" src="assets/img/book-pagina.webp" width="840" height="1189" loading="lazy" decoding="async" alt="Una pagina del book, errore 6: innamorarsi della location senza verificare le condizioni. Sotto, cosa decidere e cosa chiedere">
+          <img class="book-copertina" src="assets/img/book-copertina.webp" width="840" height="1189" loading="lazy" decoding="async" alt="Copertina del book: I 10 errori più costosi quando organizzate il matrimonio">
+        </div>
+        <div class="book-copy">
+          <h2 class="title" id="book-title" data-reveal>
+            <span class="kicker">Il book in omaggio</span>
+            <span class="display">I 10 errori più costosi</span>
+          </h2>
+          <p class="section-intro" data-reveal>Per ognuno trovate perché costa, cosa decidere tra voi due e cosa chiedere a chi avete davanti. Per esempio:</p>
+          <!-- I numeri sono quelli del book -->
+          <ol class="book-lista" role="list" data-reveal>
+            <li value="1">Fissare la data prima di sapere che matrimonio volete</li>
+            <li value="4">Confondere una stima con un prezzo, e dimenticare le voci nascoste</li>
+            <li value="6">Innamorarsi della location senza verificare le condizioni</li>
+            <li value="9">Firmare senza capire, o fidarsi di quello che vi hanno detto a voce</li>
+          </ol>
+          <p class="book-come" data-reveal>Nell'ultima pagina ci sono le 10 domande da stampare e portare agli appuntamenti. Il book si scarica subito dopo l'iscrizione, se ci date l'ok a ricontattarvi.</p>
+          <a class="btn btn--primary" href="#club" data-reveal>Ricevi il book gratis</a>
+        </div>
+      </div>
+    </section>
+
+    <!-- MANIFESTO: il naming dal deck (il grillo parlante, Destiny) -->
     <section class="section manifesto" id="manifesto" aria-labelledby="manifesto-title">
       <div class="wrap manifesto-grid">
         <div class="manifesto-copy" data-reveal>
@@ -99,7 +123,7 @@
           </h2>
           <p class="lead">Organizzare un matrimonio è bellissimo. Anche nei giorni in cui non sembra.</p>
           <div class="prose">
-            <p>Weddiny nasce dall'unione di Wedding e Jiminy, il nome inglese del grillo parlante. Vi stiamo accanto mentre scegliete location, fornitori, budget e tempi, e vi diciamo la cosa giusta al momento giusto.</p>
+            <p>Weddiny è la voce che vi sta accanto, come il grillo parlante. C'è mentre scegliete location, fornitori, budget e tempi, e vi dice la cosa giusta al momento giusto.</p>
             <p>E se vi ricorda Destiny, non è un caso: due persone destinate a stare insieme meritano di arrivarci serene.</p>
           </div>
         </div>
@@ -133,8 +157,8 @@
           <li class="pillar" data-reveal style="--tone: var(--blossom)">
             <span class="pillar-num">02</span>
             <div>
-              <h3>Matrimoni veri</h3>
-              <p>Coppie reali che raccontano cosa rifarebbero e cosa no. Più utile di mille bacheche di ispirazione.</p>
+              <h3>Domande scomode</h3>
+              <p>Chi paga il matrimonio, si può non invitare i bambini, cosa si taglia per primo. Risposte oneste a quello che tutti si chiedono.</p>
             </div>
           </li>
           <li class="pillar" data-reveal style="--tone: var(--olive)">
@@ -142,13 +166,6 @@
             <div>
               <h3>Scadenze sotto controllo</h3>
               <p>Mese per mese, cosa va deciso subito e cosa può aspettare. Così il calendario non vi travolge.</p>
-            </div>
-          </li>
-          <li class="pillar" data-reveal style="--tone: var(--steel)">
-            <span class="pillar-num">04</span>
-            <div>
-              <h3>Una community</h3>
-              <p>Sposi che ci stanno passando insieme a voi, con le stesse domande. Al club nessuna domanda è troppo piccola.</p>
             </div>
           </li>
         </ol>
@@ -162,8 +179,8 @@
           <span class="kicker">Il club su</span>
           <span class="display">Instagram</span>
         </h2>
-        <p class="section-intro" data-reveal>Ogni giorno idee, consigli e matrimoni veri. Il feed è il nostro salotto: entrate, guardate, chiedete.</p>
-        <a class="btn btn--primary" href="https://www.instagram.com/weddiny/" target="_blank" rel="noopener" data-instagram data-reveal>Seguici su Instagram</a>
+        <p class="section-intro" data-reveal>Idee, consigli e domande scomode. Il feed è il nostro salotto: entrate, guardate, chiedete.</p>
+        <a class="btn btn--primary" href="https://www.instagram.com/weddiny/" target="_blank" rel="noopener" data-instagram data-reveal data-segnaposto="Link Instagram da confermare">Seguici su Instagram</a>
       </div>
       <figure class="feed-media" data-reveal>
         <img src="assets/img/feed-instagram.webp" width="2400" height="939" loading="lazy" decoding="async" alt="Anteprima del profilo Instagram di Weddiny: uno smartphone con il feed e cinque post del club">
@@ -181,12 +198,12 @@
           <li class="step" data-reveal>
             <span class="step-num">1</span>
             <h3>Vi iscrivete</h3>
-            <p>Nome, cognome, email e telefono, e il book arriva in omaggio. Se volete, due righe sul matrimonio per farvi aiutare dal nostro concierge. Un minuto, non di più.</p>
+            <p>Bastano nome ed email. Se volete ci raccontate qualche dettaglio del matrimonio e, con l'ok a ricontattarvi, scaricate subito il book.</p>
           </li>
           <li class="step" data-reveal>
             <span class="step-num">2</span>
             <h3>Ricevete la lettera del club</h3>
-            <p>Una volta al mese, quello che serve in base a quanto manca al grande giorno.</p>
+            <p>Se la volete, arriva via email: quello che serve, in base a quanto manca al grande giorno.</p>
           </li>
           <li class="step" data-reveal>
             <span class="step-num">3</span>
@@ -197,41 +214,30 @@
       </div>
     </section>
 
-    <!-- VOCI DEGLI SPOSI: testimonianze e numeri sono SEGNAPOSTO -->
-    <section class="section voices" id="voci" aria-labelledby="voices-title">
-      <div class="wrap voices-grid">
-        <div class="voices-main">
-          <h2 class="title" id="voices-title" data-reveal>
-            <span class="kicker">Parola di</span>
-            <span class="display">Sposi</span>
+    <!-- CHI SIAMO: chi c'è dietro, come si scelgono i fornitori, cosa succede se uno paga -->
+    <section class="section siamo" id="chi-siamo" aria-labelledby="chi-title">
+      <div class="wrap siamo-grid">
+        <div>
+          <h2 class="title" id="chi-title" data-reveal>
+            <span class="kicker">Chi</span>
+            <span class="display">Siamo</span>
           </h2>
-          <figure class="quote quote--big" data-reveal data-segnaposto="Testimonianza di esempio">
-            <blockquote>
-              <p>Avevamo trenta schede aperte e zero decisioni. Con Weddiny abbiamo capito da dove partire, il resto è venuto da sé.</p>
-            </blockquote>
-            <figcaption>Giulia e Marco <span>Sposi a giugno 2026, Lago di Como</span></figcaption>
-          </figure>
-          <div class="quotes">
-            <figure class="quote" data-reveal data-segnaposto="Testimonianza di esempio">
-              <blockquote><p>La guida sui preventivi ci ha evitato una discussione e parecchi euro.</p></blockquote>
-              <figcaption>Sara e Luca <span>Settembre 2026</span></figcaption>
-            </figure>
-            <figure class="quote" data-reveal data-segnaposto="Testimonianza di esempio">
-              <blockquote><p>Sembra di scrivere a un'amica che ci è già passata.</p></blockquote>
-              <figcaption>Anna e Davide <span>Maggio 2027</span></figcaption>
-            </figure>
+          <p class="lead" data-reveal>Weddiny è appena nata. Scriviamo di costi, contratti e scadenze, le cose che di solito si scoprono tardi.</p>
+        </div>
+        <dl class="siamo-lista">
+          <div data-reveal>
+            <dt>Chi c'è dietro</dt>
+            <dd>Weddiny è un progetto di Romarx Srls, che lavora con il nome WedooP. Per qualsiasi domanda: <a href="mailto:weddiny.info@gmail.com">weddiny.info@gmail.com</a>.</dd>
           </div>
-        </div>
-        <div class="voices-side">
-          <figure class="voices-media" data-reveal>
-            <img src="assets/img/palloncini.webp" width="1800" height="1202" loading="lazy" decoding="async" alt="Due sposi a bordo piscina lasciano volare palloncini bianchi davanti agli invitati">
-          </figure>
-          <dl class="stats" data-reveal>
-            <div data-segnaposto="Numero da confermare"><dt>Follower su Instagram</dt><dd>18.000</dd></div>
-            <div data-segnaposto="Numero da confermare"><dt>Sposi nel club</dt><dd>2.400</dd></div>
-            <div data-segnaposto="Numero da confermare"><dt>Guide pubblicate</dt><dd>120</dd></div>
-          </dl>
-        </div>
+          <div data-reveal data-segnaposto="Confermare: fate già questi controlli?">
+            <dt>Come scegliamo i fornitori</dt>
+            <dd>Prima di consigliarvi una location o un fornitore guardiamo documenti, contratto e listino, e sentiamo coppie che ci hanno già lavorato.</dd>
+          </div>
+          <div data-reveal data-segnaposto="Impegno: pubblicare solo se lo rispettate sempre">
+            <dt>Se un fornitore ci paga</dt>
+            <dd>Lo trovate scritto accanto al suo nome. Vale per ogni location e per ogni fornitore.</dd>
+          </div>
+        </dl>
       </div>
     </section>
 
@@ -245,36 +251,28 @@
               <span class="kicker">Entra nel</span>
               <span class="display">Club</span>
             </h2>
-            <p class="section-intro" data-reveal>Guide, scadenze e storie vere, direttamente nella vostra casella di posta. Vi potete cancellare quando volete.</p>
+            <p class="section-intro" data-reveal>Guide, scadenze e risposte oneste, direttamente nella vostra casella di posta. Vi potete cancellare quando volete.</p>
           </div>
 
           <!--
-            FORM DEL CLUB in due passi. I dati vanno a /api/iscrizione (api/iscrizione.js), che li passa a Brevo.
-            Fasce, stili e regola calda/tiepida: js/regole.js. Consegna del PDF: costante CONSEGNA_PDF in js/main.js.
+            FORM DEL CLUB in due passi. I dati vanno a /api/iscrizione (api/iscrizione.js), che li salva e chiede di confermare l'email.
+            Fasce, servizi, stili e regola calda/tiepida: js/regole.js. Il book si scarica alla fine, solo con il consenso a essere ricontattati.
           -->
           <div class="signup" data-signup data-endpoint="" data-reveal>
+            <!-- SOLO NEL RAMO DEMO -->
+            <p class="demo-avviso"><strong>Anteprima:</strong> il form non salva i dati.</p>
 
             <!-- PASSO 1 · obbligatorio -->
             <form class="signup-step" data-passo="1" novalidate aria-labelledby="passo1-title">
-              <h3 class="signup-title" id="passo1-title">Iscrivetevi e ricevete il book in omaggio</h3>
-              <div class="field-row">
-                <div class="field">
-                  <label for="f-nome">Nome</label>
-                  <input id="f-nome" name="nome" type="text" autocomplete="given-name" maxlength="60" placeholder="Giulia…" required>
-                </div>
-                <div class="field">
-                  <label for="f-cognome">Cognome</label>
-                  <input id="f-cognome" name="cognome" type="text" autocomplete="family-name" maxlength="60" placeholder="Rossi…" required>
-                </div>
+              <h3 class="signup-title" id="passo1-title">Iscrivetevi al club</h3>
+              <p class="field-help">Il book in omaggio lo trovate subito dopo, nel secondo passo.</p>
+              <div class="field">
+                <label for="f-nome">Nome</label>
+                <input id="f-nome" name="nome" type="text" autocomplete="given-name" maxlength="60" placeholder="Giulia…" required>
               </div>
               <div class="field">
                 <label for="f-email">Email</label>
                 <input id="f-email" name="email" type="email" autocomplete="email" inputmode="email" spellcheck="false" maxlength="254" placeholder="giulia@esempio.it…" required>
-              </div>
-              <div class="field">
-                <label for="f-telefono">Telefono</label>
-                <input id="f-telefono" name="telefono" type="tel" autocomplete="tel" inputmode="tel" maxlength="20" placeholder="333 123 4567…" aria-describedby="f-telefono-aiuto" required>
-                <p class="field-help" id="f-telefono-aiuto">Se è un numero estero, scrivete anche il prefisso (es. +41).</p>
               </div>
 
               <!-- Campo trappola per lo spam: nascosto alle persone, lasciarlo vuoto -->
@@ -283,32 +281,27 @@
                 <input id="f-sito" name="sito" type="text" tabindex="-1" autocomplete="off">
               </div>
 
-              <!-- PRIVACY: quando ci sono i documenti di iubenda, sostituisci #privacy con il link dell'informativa -->
-              <label class="check">
-                <input type="checkbox" name="privacy" required>
-                <span>Ho letto l'<a href="#privacy">informativa privacy</a> e sono d'accordo che usiate i miei dati per iscrivermi al club e mandarmi il book.</span>
-              </label>
               <label class="check">
                 <input type="checkbox" name="newsletter">
-                <span>Sì, mandatemi anche la mail del club: una volta al mese, e mi cancello quando voglio. <span class="optional">Facoltativo</span></span>
+                <span>Sì, mandatemi via email anche consigli e proposte per il matrimonio. Mi cancello quando voglio. <span class="optional">Facoltativo</span></span>
               </label>
+              <!-- INFORMATIVA: niente casella da spuntare, basta il link vicino al pulsante di entrambi i passi -->
+              <p class="field-help" data-informativa>Come usiamo i vostri dati è scritto nell'<a href="privacy/">informativa privacy</a>.</p>
               <button class="btn btn--primary btn--block" type="submit">Entra nel club</button>
               <p class="form-status" role="status" aria-live="polite" data-status></p>
             </form>
 
-            <!-- CONFERMA DEL PASSO 1 e consegna del book (resta visibile fino alla fine) -->
+            <!-- CONFERMA DEL PASSO 1 (resta visibile fino alla fine) -->
             <div class="signup-ok" data-conferma hidden>
               <p class="signup-ok-title" tabindex="-1" data-conferma-titolo></p>
-              <p class="signup-ok-text" data-conferma-pdf-email>Il book è in arrivo: controllate la posta, anche nella cartella spam.</p>
-              <!-- PDF: metti il file vero in assets/pdf/ con questo nome e togli data-segnaposto -->
-              <a class="btn btn--primary btn--block" href="assets/pdf/weddiny-book.pdf" download data-conferma-pdf-download data-segnaposto="Book da sostituire">Scarica il book</a>
+              <p class="signup-ok-text" data-conferma-testo>L'iscrizione è fatta. Manca solo il book, se lo volete.</p>
             </div>
 
-            <!-- PASSO 2 · facoltativo, per chi vuole una mano dal concierge -->
+            <!-- PASSO 2 · facoltativo: serve a registrare i dettagli del matrimonio. Nessun campo è obbligatorio, consensi compresi -->
             <form class="signup-step signup-step--due" data-passo="2" novalidate aria-labelledby="passo2-title" hidden>
               <div class="signup-head">
-                <h3 class="signup-title" id="passo2-title" tabindex="-1">Volete una mano con l'organizzazione?</h3>
-                <p class="field-help">Raccontateci qualcosa del vostro matrimonio: se possiamo aiutarvi, il nostro concierge vi chiama entro 48 ore.</p>
+                <h3 class="signup-title" id="passo2-title" tabindex="-1">Ci raccontate il vostro matrimonio?</h3>
+                <p class="field-help">Rispondete solo a quello che volete. Per avere il book basta la casella del ricontatto, qui in fondo.</p>
               </div>
 
               <fieldset class="group">
@@ -354,15 +347,33 @@
               </fieldset>
 
               <fieldset class="group">
+                <legend>Cosa state cercando? <span class="optional">Anche più di uno</span></legend>
+                <div class="pills" data-opzioni="servizi" data-tipo="checkbox"></div>
+              </fieldset>
+
+              <fieldset class="group">
                 <legend>Che stile vi piace? <span class="optional">Anche più di uno</span></legend>
                 <div class="pills" data-opzioni="stili" data-tipo="checkbox"></div>
               </fieldset>
 
+              <!-- CONSENSI: due caselle separate, mai già spuntate. I dettagli si salvano anche se restano vuote.
+                   La prima (ricontatto) sblocca il download del book -->
               <label class="check">
-                <input type="checkbox" name="concierge" required>
-                <span>Va bene, il concierge di Weddiny può chiamarmi o scrivermi su WhatsApp al numero che ho lasciato, per aiutarci con l'organizzazione.</span>
+                <input type="checkbox" name="concierge">
+                <span>Sì, Weddiny può ricontattarmi via email, telefono o WhatsApp per il nostro matrimonio, e scarico il book in omaggio. <span class="optional">Facoltativo</span></span>
+              </label>
+              <!-- Il telefono compare solo con il sì al ricontatto, e resta facoltativo -->
+              <div class="field field--dentro" data-telefono hidden>
+                <label for="f-telefono">Telefono <span class="optional">Facoltativo</span></label>
+                <input id="f-telefono" name="telefono" type="tel" autocomplete="tel" inputmode="tel" maxlength="20" placeholder="333 123 4567…" aria-describedby="f-telefono-aiuto">
+                <p class="field-help" id="f-telefono-aiuto">Lasciatelo solo se vanno bene anche una telefonata o WhatsApp. Se è estero, aggiungete il prefisso (es. +41).</p>
+              </div>
+              <label class="check">
+                <input type="checkbox" name="fornitori">
+                <span>Sì, Weddiny può passare i miei contatti e i dettagli del matrimonio a location e fornitori di matrimoni, che potranno scrivermi o chiamarmi con una proposta. <span class="optional">Facoltativo</span></span>
               </label>
 
+              <p class="field-help" data-informativa>Come usiamo i vostri dati è scritto nell'<a href="privacy/">informativa privacy</a>.</p>
               <div class="signup-actions">
                 <button class="btn btn--primary btn--block" type="submit">Mandate i dettagli</button>
                 <button class="btn btn--link btn--block" type="button" data-salta>Salta, va bene così</button>
@@ -374,6 +385,10 @@
             <div class="signup-fine" data-fine hidden>
               <p class="signup-fine-title" tabindex="-1" data-fine-titolo></p>
               <p class="signup-ok-text" data-fine-testo></p>
+              <!-- BOOK: compare solo se hanno accettato di essere ricontattati (js/main.js).
+                   "download" è il nome con cui arriva sul loro telefono: è scritto anche in conferma/index.html e vercel.json -->
+              <a class="btn btn--primary btn--block" href="assets/pdf/weddiny-book.pdf" download="Weddiny - I 10 errori più costosi.pdf" data-book hidden>Scaricate il book</a>
+              <a class="btn btn--link btn--block" href="https://www.instagram.com/weddiny/" target="_blank" rel="noopener" data-instagram>Seguiteci su Instagram</a>
             </div>
           </div>
         </div>
@@ -387,7 +402,7 @@
       <div class="footer-cols">
         <nav aria-label="Sezioni del sito">
           <h2>Il club</h2>
-          <a href="#manifesto">Chi siamo</a>
+          <a href="#chi-siamo">Chi siamo</a>
           <a href="#cosa-trovi">Cosa trovi</a>
           <a href="#come-funziona">Come funziona</a>
           <a href="#club">Iscriviti</a>
@@ -398,22 +413,18 @@
         </div>
         <div>
           <h2>Scrivici</h2>
-          <a href="mailto:ciao@weddiny.it" data-segnaposto="Email da confermare">ciao@weddiny.it</a>
+          <a href="mailto:weddiny.info@gmail.com">weddiny.info@gmail.com</a>
         </div>
       </div>
       <div class="footer-bottom">
-        <p>© <span data-year>2026</span> Weddiny · Modern wedding club</p>
-        <!--
-          IUBENDA: quando avrai i documenti, sostituisci #privacy e #cookie con i link di iubenda
-          (es. https://www.iubenda.com/privacy-policy/CODICE e .../cookie-policy), anche nel form del club.
-          Lo script di iubenda per il banner dei cookie va prima di </head>: serve anche per Meta Pixel.
-        -->
-        <p><a href="#privacy" id="privacy">Privacy</a> <a href="#cookie">Cookie</a></p>
+        <p>© <span data-year>2026</span> Weddiny · Modern wedding club<br>
+          Romarx Srls · Via Alessandro Fortis 7, 47122 Forlì (FC) · P.&nbsp;IVA&nbsp;04808550406</p>
+        <p class="footer-legale"><a href="privacy/">Privacy</a> <a href="cookie/">Cookie</a> <button type="button" data-cookie-preferenze>Preferenze cookie</button></p>
       </div>
     </div>
   </footer>
 
-  <script src="https://unpkg.com/lenis@1.3.26/dist/lenis.min.js"></script>
+  <script src="js/vendor/lenis-1.3.26.min.js"></script>
   <script type="module" src="js/main.js"></script>
 </body>
 </html>
