@@ -1,5 +1,5 @@
 /* Weddiny · landing */
-import { OPZIONI, ANNI_AVANTI, EMAIL_VALIDA, normalizzaTelefono } from './regole.js';
+import { OPZIONI, ANNI_AVANTI, EMAIL_VALIDA, suggerisciEmail, normalizzaTelefono } from './regole.js';
 import { avviaCookie } from './cookie.js';
 import { conversione, provenienza } from './misurazione.js';
 
@@ -85,9 +85,8 @@ import { conversione, provenienza } from './misurazione.js';
     const ERRORE_GENERICO = 'Qualcosa non è andato. Riprova tra un momento';
     let lasciapassare = '';
     let nome = '';
-    let postaDaGuardare = false; // vero se è partita l'email per confermare l'indirizzo
 
-    // Scelte a pillola del passo 2
+    // Scelte a pillola: la zona nel passo 1, le altre nel passo 2
     box.querySelectorAll('[data-opzioni]').forEach((wrap) => {
       OPZIONI[wrap.dataset.opzioni].forEach((o) => {
         const label = document.createElement('label');
@@ -103,10 +102,11 @@ import { conversione, provenienza } from './misurazione.js';
       });
     });
 
-    // Mese e anno del matrimonio
-    const mese = passo2.querySelector('[data-mesi]');
-    const anno = passo2.querySelector('[data-anni]');
-    const nonDecisa = passo2.querySelector('[data-non-decisa]');
+    // Periodo e zona del matrimonio: passo 1
+    const zona = passo1.querySelector('[data-zona]');
+    const mese = passo1.querySelector('[data-mesi]');
+    const anno = passo1.querySelector('[data-anni]');
+    const nonDecisa = passo1.querySelector('[data-non-decisa]');
     const oggi = new Date();
     const nomeMese = new Intl.DateTimeFormat('it-IT', { month: 'long' });
     for (let m = 1; m <= 12; m++) {
@@ -130,7 +130,7 @@ import { conversione, provenienza } from './misurazione.js';
       const s = stato(form);
       s.classList.add('is-error');
       s.textContent = messaggio;
-      if (el) { segna(el, true); el.focus(); }
+      if (el) { segna(el, true); (el === zona ? zona.querySelector('input') : el).focus(); }
     };
     const occupato = (form, si, etichetta) => {
       const btn = form.querySelector('button[type="submit"]');
@@ -155,7 +155,7 @@ import { conversione, provenienza } from './misurazione.js';
     const simula = async (dati) => {
       await new Promise((r) => setTimeout(r, 600));
       console.info('[Weddiny] Server non attivo (npm run dev): invio simulato. Per provare il server usa npm run dev:api', dati);
-      return { ok: true, conferma: false, lasciapassare: 'simulato' }; // ramo demo: non parte nessuna email da controllare
+      return { ok: true, lasciapassare: 'simulato' };
     };
     const invia = async (dati) => {
       if (!endpoint || SOLO_FILE) return simula(dati);
@@ -175,7 +175,38 @@ import { conversione, provenienza } from './misurazione.js';
       return json;
     };
 
+    /* Email scritta male: si propone quella giusta, con un pulsante per correggerla */
+    const email = passo1.elements.email;
+    const avvisoEmail = passo1.querySelector('[data-email-avviso]');
+    const correggiEmail = passo1.querySelector('[data-email-correggi]');
+    let emailGiaChiesta = ''; // l'indirizzo su cui si è già chiesto: se premono di nuovo il pulsante, è giusto così
+    const proponiEmail = () => {
+      const proposta = suggerisciEmail(email.value);
+      avvisoEmail.hidden = !proposta;
+      correggiEmail.textContent = proposta;
+      return proposta;
+    };
+    // L'avviso sposta in giù il pulsante: se lo stanno premendo si aspetta che lo lascino, altrimenti il clic va a vuoto
+    let premuto = false;
+    addEventListener('pointerdown', () => { premuto = true; }, true);
+    ['pointerup', 'pointercancel'].forEach((ev) => addEventListener(ev, () => { premuto = false; }, true));
+    email.addEventListener('change', () => {
+      const dopo = () => setTimeout(proponiEmail);
+      if (premuto) addEventListener('pointerup', dopo, { once: true });
+      else dopo();
+    });
+    email.addEventListener('input', () => { avvisoEmail.hidden = true; });
+    correggiEmail.addEventListener('click', () => {
+      email.value = correggiEmail.textContent;
+      avvisoEmail.hidden = true;
+      segna(email, false);
+      stato(passo1).textContent = '';
+      email.focus();
+    });
+
     /* Passo 1 */
+    const dataPassata = () => !nonDecisa.checked && Boolean(mese.value) && Number(anno.value) === oggi.getFullYear() && Number(mese.value) < oggi.getMonth() + 1;
+
     passo1.addEventListener('submit', async (e) => {
       e.preventDefault();
       const s = stato(passo1);
@@ -186,39 +217,45 @@ import { conversione, provenienza } from './misurazione.js';
       const valore = (n) => campo(n).value.trim();
       const controlli = [
         [campo('nome'), !valore('nome'), 'Inserisci il nome per entrare nel club'],
-        [campo('email'), !valore('email'), 'Inserisci l\'email per entrare nel club'],
-        [campo('email'), valore('email') && !EMAIL_VALIDA.test(valore('email')), 'Controlla l\'email: sembra mancare qualcosa'],
+        [email, !valore('email'), 'Inserisci l\'email per entrare nel club'],
+        [email, valore('email') && !EMAIL_VALIDA.test(valore('email')), 'Controlla l\'email: c\'è qualcosa che non torna'],
+        [mese, !nonDecisa.checked && !mese.value, 'Scegliete mese e anno, oppure "Non abbiamo ancora deciso"'],
+        [anno, !nonDecisa.checked && !anno.value, 'Scegliete mese e anno, oppure "Non abbiamo ancora deciso"'],
+        [mese, dataPassata(), 'Questa data è già passata: controllate mese e anno'],
+        [zona, !campo('zona').value, 'Scegliete la zona delle nozze'],
       ];
       // Segna tutti i campi da sistemare, ma porta il cursore sul primo
       const sbagliati = new Set(controlli.filter(([, ko]) => ko).map(([el]) => el));
       [...new Set(controlli.map(([el]) => el))].forEach((el) => segna(el, sbagliati.has(el)));
       const primo = controlli.find(([, ko]) => ko);
       if (primo) return errore(passo1, primo[2], primo[0]);
+      if (proponiEmail() && emailGiaChiesta !== email.value) {
+        emailGiaChiesta = email.value;
+        return errore(passo1, 'Controllate l\'email. Se è giusta così, premete di nuovo il pulsante', email);
+      }
 
       occupato(passo1, true, 'Invio in corso…');
       const r = await invia({
         passo: 1,
         nome: valore('nome'),
         email: valore('email'),
+        dataMatrimonio: nonDecisa.checked ? null : `${anno.value}-${mese.value}`,
+        dataNonDecisa: nonDecisa.checked,
+        zona: campo('zona').value,
         provenienza: arrivoDa,
         newsletter: campo('newsletter').checked,
         sito: campo('sito').value,
       });
       if (!r.ok) {
         occupato(passo1, false);
-        return errore(passo1, r.errore, r.campo && campo(r.campo));
+        return errore(passo1, r.errore, { nome: campo('nome'), email, data: mese, zona }[r.campo]);
       }
 
       conversione('Lead');
       lasciapassare = r.lasciapassare;
       nome = valore('nome');
-      postaDaGuardare = r.conferma === true;
       const titolo = conferma.querySelector('[data-conferma-titolo]');
       titolo.textContent = `Benvenuti nel club, ${nome}.`;
-      if (postaDaGuardare) {
-        conferma.querySelector('[data-conferma-testo]').textContent = 'Manca un passaggio: controllate la posta e aprite il link che vi abbiamo mandato. '
-          + 'Se dopo cinque minuti non lo vedete, guardate nello spam o nella scheda Promozioni.';
-      }
       passo2.hidden = false;
       mostra(passo1, conferma, titolo);
     });
@@ -234,8 +271,7 @@ import { conversione, provenienza } from './misurazione.js';
       [titolo.textContent, fine.querySelector('[data-fine-testo]').textContent] = testi[esito];
       // Il book si sblocca solo con il consenso a essere ricontattati
       fine.querySelector('[data-book]').hidden = esito !== 'book';
-      // L'avviso sulla posta resta: finché non aprono il link l'indirizzo non è confermato
-      conferma.querySelector('[data-conferma-testo]').hidden = !postaDaGuardare;
+      conferma.querySelector('[data-conferma-testo]').hidden = true;
       mostra(passo2, fine, titolo);
     };
 
@@ -248,18 +284,6 @@ import { conversione, provenienza } from './misurazione.js';
     });
     telefono.disabled = true;
 
-    // Dalla pagina di conferma (conferma/) si torna qui per rispondere alle domande saltate
-    try {
-      const daConferma = sessionStorage.getItem('weddiny-passo2');
-      if (daConferma) {
-        sessionStorage.removeItem('weddiny-passo2');
-        lasciapassare = daConferma;
-        conferma.querySelector('[data-conferma-titolo]').textContent = 'Il vostro indirizzo è confermato.';
-        conferma.querySelector('[data-conferma-testo]').textContent = 'Manca solo il book, se lo volete.';
-        [passo1.hidden, conferma.hidden, passo2.hidden] = [true, false, false];
-      }
-    } catch { /* il browser non permette di salvare: resta il form normale */ }
-
     passo2.querySelector('[data-salta]').addEventListener('click', () => ringrazia('saltato'));
 
     passo2.addEventListener('submit', async (e) => {
@@ -269,21 +293,11 @@ import { conversione, provenienza } from './misurazione.js';
       s.textContent = '';
 
       const f = new FormData(passo2);
-      [mese, anno, telefono].forEach((el) => segna(el, false));
+      segna(telefono, false);
 
       // Nessun campo è obbligatorio, ma un invio del tutto vuoto non serve a niente
       const vuoto = [...f.values()].every((v) => !v.trim());
       if (vuoto) return errore(passo2, 'Compilate almeno una risposta, oppure saltate questo passo');
-
-      let dataMatrimonio = null;
-      if (!nonDecisa.checked && (mese.value || anno.value)) {
-        if (!mese.value || !anno.value) {
-          return errore(passo2, 'Scegliete mese e anno, oppure "Non l\'abbiamo ancora decisa"', mese.value ? anno : mese);
-        }
-        dataMatrimonio = `${anno.value}-${mese.value}`;
-        const passata = Number(anno.value) === oggi.getFullYear() && Number(mese.value) < oggi.getMonth() + 1;
-        if (passata) return errore(passo2, 'Questa data è già passata: controllate mese e anno', mese);
-      }
 
       if (!telefono.disabled && telefono.value.trim() && !normalizzaTelefono(telefono.value)) {
         return errore(passo2, 'Controllate il numero di telefono: sembra mancare qualcosa', telefono);
@@ -293,9 +307,6 @@ import { conversione, provenienza } from './misurazione.js';
       const r = await invia({
         passo: 2,
         lasciapassare,
-        dataMatrimonio,
-        dataNonDecisa: nonDecisa.checked,
-        citta: f.get('citta').trim(),
         invitati: f.get('invitati'),
         budget: f.get('budget'),
         location: f.get('location'),
@@ -307,7 +318,7 @@ import { conversione, provenienza } from './misurazione.js';
       });
       if (!r.ok) {
         occupato(passo2, false);
-        return errore(passo2, r.errore, { data: mese, telefono }[r.campo]);
+        return errore(passo2, r.errore, { telefono }[r.campo]);
       }
       ringrazia(f.has('concierge') ? 'book' : 'inviato');
     });
@@ -315,6 +326,7 @@ import { conversione, provenienza } from './misurazione.js';
     // Mentre si corregge, toglie il rosso dal campo
     box.querySelectorAll('input, select').forEach((el) => el.addEventListener('input', () => {
       if (el.type === 'checkbox' && el.closest('.check')) el.closest('.check').classList.remove('is-invalid');
+      else if (el.name === 'zona') segna(zona, false);
       else if (el.getAttribute('aria-invalid') === 'true') el.setAttribute('aria-invalid', 'false');
     }));
   }

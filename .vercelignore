@@ -10,3 +10,6 @@ supabase
 strumenti
 prove
 *.xlsx
+# Documenti di lavoro nella cartella principale: il PDF del book sta in assets/pdf e resta online
+/*.docx
+/*.pdf

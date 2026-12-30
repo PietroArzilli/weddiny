@@ -2,9 +2,11 @@
   Weddiny · regole del form del club
 
   È l'UNICO posto dove cambiare:
-  - le fasce e le scelte del passo 2 (invitati, budget, location, servizi, stili);
+  - la zona del passo 1 e le fasce e le scelte del passo 2 (invitati, budget, location, servizi, stili);
+  - dopo quanto tempo si cancellano i dati;
   - la regola che decide se una coppia è "calda" o "tiepida";
-  - come viene sistemato il numero di telefono.
+  - come viene sistemato il numero di telefono;
+  - quando un'email sembra scritta male.
 
   Questo file lo usano sia la pagina (per disegnare le scelte e dare un primo controllo)
   sia il server (api/iscrizione.js), che rifà i controlli.
@@ -17,6 +19,13 @@
 */
 
 export const OPZIONI = {
+  zona: [
+    { value: 'rimini', label: 'Rimini' },
+    { value: 'ravenna', label: 'Ravenna' },
+    { value: 'forli-cesena', label: 'Forlì-Cesena' },
+    { value: 'romagna', label: 'Romagna, ma non sappiamo dove' },
+    { value: 'fuori', label: 'Fuori dalla Romagna' },
+  ],
   invitati: [
     { value: 'meno-50', label: 'Fino a 50' },
     { value: '50-100', label: '51-100' },
@@ -65,7 +74,7 @@ export const OPZIONI = {
   Nel database resta scritto quale versione dell'informativa c'era quel giorno.
 */
 // Da cambiare insieme alla data scritta in privacy/index.html ("npm test" controlla che siano uguali)
-export const VERSIONE_INFORMATIVA = '29/12/2026';
+export const VERSIONE_INFORMATIVA = '30/12/2026';
 export const CONSENSI = {
   privacy: "Come usiamo i vostri dati è scritto nell'informativa privacy.",
   email: 'Sì, mandatemi via email anche consigli e proposte per il matrimonio. Mi cancello quando voglio.',
@@ -75,6 +84,9 @@ export const CONSENSI = {
 
 // Fin dove si può scegliere l'anno del matrimonio (anno in corso + questi anni)
 export const ANNI_AVANTI = 4;
+
+// Dopo quanti mesi si cancella una coppia (api/scadenze.js). È scritto anche in privacy/index.html: vanno cambiati insieme
+export const MESI_CONSERVAZIONE = 24;
 
 /*
   REGOLA CALDA / TIEPIDA (proposta iniziale, da confermare)
@@ -148,4 +160,37 @@ export function normalizzaTelefono(testo) {
   return n;
 }
 
-export const EMAIL_VALIDA = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+/*
+  EMAIL
+  Due controlli mentre la coppia scrive: la forma dell'indirizzo e gli errori di battitura nei servizi più usati.
+  Il terzo lo fa il server: il dominio deve poter ricevere posta (api/_indirizzo.js).
+*/
+export const EMAIL_VALIDA = /^[a-z0-9!#$%&'*+/=?^_`{|}~-]+(\.[a-z0-9!#$%&'*+/=?^_`{|}~-]+)*@([a-z0-9]([a-z0-9-]*[a-z0-9])?\.)+([a-z]{2,24}|xn--[a-z0-9-]+)$/i;
+
+// I domini veri che si somigliano (ymail, email, mail) stanno qui apposta: così non vengono "corretti"
+const DOMINI_NOTI = [
+  'gmail.com', 'hotmail.it', 'hotmail.com', 'outlook.it', 'outlook.com', 'live.it', 'live.com', 'msn.com', 'yahoo.it', 'yahoo.com', 'ymail.com',
+  'icloud.com', 'me.com', 'mac.com', 'libero.it', 'virgilio.it', 'alice.it', 'tim.it', 'tin.it', 'tiscali.it', 'fastwebnet.it', 'inwind.it', 'iol.it',
+  'email.it', 'email.com', 'mail.com', 'gmx.com', 'proton.me', 'protonmail.com',
+];
+// Servizi che hanno un indirizzo solo: con un'altra finale (gmail.it, libero.com) è un errore
+const FINALE_UNICA = ['gmail.com', 'icloud.com', 'libero.it', 'virgilio.it', 'tiscali.it', 'fastwebnet.it'];
+
+/** Vero se da "a" a "b" basta una lettera in più, in meno, diversa o scambiata con la vicina */
+function unaLetteraDiDifferenza(a, b) {
+  let i = 0;
+  while (i < a.length && a[i] === b[i]) i++;
+  const [x, y] = [a.slice(i), b.slice(i)];
+  return x.slice(1) === y || x === y.slice(1) || x.slice(1) === y.slice(1) || (x[0] === y[1] && x[1] === y[0] && x.slice(2) === y.slice(2));
+}
+
+/** Se il dominio sembra scritto male restituisce l'indirizzo corretto, per esempio "giulia@gmial.com" → "giulia@gmail.com". Altrimenti '' */
+export function suggerisciEmail(email) {
+  const [nome, dominio] = email.trim().split('@');
+  const scritto = (dominio || '').toLowerCase();
+  if (!nome || !scritto || DOMINI_NOTI.includes(scritto)) return '';
+  const giusto = FINALE_UNICA.find((d) => scritto.split('.')[0] === d.split('.')[0])
+    // Con i nomi cortissimi (me.com, tim.it) una lettera di differenza è quasi sempre un altro dominio vero
+    || DOMINI_NOTI.find((d) => d.length >= 8 && unaLetteraDiDifferenza(scritto, d));
+  return giusto ? `${nome}@${giusto}` : '';
+}

@@ -87,8 +87,7 @@ function accendiPixel() {
 }
 
 /**
- * Le due conversioni: "Lead" dopo un'iscrizione andata a buon fine (non al clic), "CompleteRegistration" quando
- * confermano l'email: il costo per contatto si calcola su questa. Senza consenso non succede niente.
+ * La conversione: "Lead" dopo un'iscrizione andata a buon fine, non al clic. Senza consenso non succede niente.
  */
 export function conversione(nome) {
   if (accese.has('campagne')) window.fbq('track', nome);
