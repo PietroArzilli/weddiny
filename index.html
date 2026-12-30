@@ -3,16 +3,16 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Weddiny · Modern wedding club</title>
-  <meta name="claude:search" content="Landing page di Weddiny, un wedding club su Instagram per futuri sposi. Si scorrono hero fotografica, manifesto, contenuti del club, anteprima del feed e passaggi, e ci si iscrive con un form. Stile romantico ed editoriale: crema, viola Weddiny, lettering corsivo e serif morbido. Simile a una vetrina per wedding influencer o a una newsletter.">
-  <meta name="description" content="Weddiny è il modern wedding club che accompagna gli sposi dal sì alla festa: guide pratiche, domande scomode e scadenze, con il book «I 10 errori più costosi» in omaggio per chi accetta di essere ricontattato.">
+  <title>Weddiny · Matrimoni in Romagna</title>
+  <meta name="claude:search" content="Landing page di Weddiny, un wedding club per chi si sposa in Romagna. Si scorrono hero fotografica, manifesto, contenuti del club, anteprima del feed e passaggi, e ci si iscrive con un form. Stile romantico ed editoriale: crema, viola Weddiny, lettering corsivo e serif morbido. Simile a una vetrina per wedding influencer o a una newsletter.">
+  <meta name="description" content="Vi sposate in Romagna? Weddiny vi aiuta con costi, contratti e scadenze: guide pratiche e domande scomode, con il book «I 10 errori più costosi» in omaggio per chi accetta di essere ricontattato.">
   <meta name="theme-color" content="#FFFBED">
   <link rel="icon" href="assets/logo/favicon.svg" type="image/svg+xml">
   <script>document.documentElement.classList.add('js')</script>
 
   <meta property="og:type" content="website">
   <meta property="og:title" content="Weddiny · Modern wedding club">
-  <meta property="og:description" content="Dovrai solo dire Lo voglio. A tutto il resto pensiamo noi.">
+  <meta property="og:description" content="Vi sposate in Romagna? Costi, contratti e scadenze da conoscere prima di firmare.">
   <meta property="og:image" content="assets/img/og.jpg">
   <meta property="og:locale" content="it_IT">
 
@@ -74,7 +74,7 @@
             <span class="display">Lo voglio</span>
           </h1>
           <div class="hero-sub">
-            <p>Weddiny è il modern wedding club che vi accompagna dal sì alla festa. Se ci date l'ok a ricontattarvi, il book con i 10 errori più costosi è in omaggio.</p>
+            <p>Weddiny è il wedding club per chi si sposa in Romagna. Vi aiutiamo con costi, contratti e scadenze, prima di firmare. Se ci date l'ok a ricontattarvi, il book con i 10 errori più costosi è in omaggio.</p>
             <div class="actions">
               <a class="btn btn--primary" href="#club">Ricevi il book gratis</a>
             </div>
@@ -196,7 +196,7 @@
           <li class="step" data-reveal>
             <span class="step-num">1</span>
             <h3>Vi iscrivete</h3>
-            <p>Bastano nome ed email. Se volete ci raccontate qualche dettaglio del matrimonio e, con l'ok a ricontattarvi, scaricate subito il book.</p>
+            <p>Bastano nome, email, periodo e zona delle nozze. Se volete ci raccontate qualche dettaglio in più e, con l'ok a ricontattarvi, scaricate subito il book.</p>
           </li>
           <li class="step" data-reveal>
             <span class="step-num">2</span>
@@ -220,12 +220,12 @@
             <span class="kicker">Chi</span>
             <span class="display">Siamo</span>
           </h2>
-          <p class="lead" data-reveal>Weddiny è appena nata. Scriviamo di costi, contratti e scadenze, le cose che di solito si scoprono tardi.</p>
+          <p class="lead" data-reveal>Weddiny è appena nata e parte dalla Romagna. Scriviamo di costi, contratti e scadenze, le cose che di solito si scoprono tardi.</p>
         </div>
         <dl class="siamo-lista">
           <div data-reveal>
             <dt>Chi c'è dietro</dt>
-            <dd>Weddiny è un progetto di Romarx Srls, che lavora con il nome WedooP. Per qualsiasi domanda: <a href="mailto:weddiny.info@gmail.com">weddiny.info@gmail.com</a>.</dd>
+            <dd>Weddiny è un progetto di Romarx Srls. Per qualsiasi domanda: <a href="mailto:weddiny.info@gmail.com">weddiny.info@gmail.com</a>.</dd>
           </div>
           <div data-reveal data-segnaposto="Confermare: fate già questi controlli?">
             <dt>Come scegliamo i fornitori</dt>
@@ -249,11 +249,11 @@
               <span class="kicker">Entra nel</span>
               <span class="display">Club</span>
             </h2>
-            <p class="section-intro" data-reveal>Guide, scadenze e risposte oneste, direttamente nella vostra casella di posta. Vi potete cancellare quando volete.</p>
+            <p class="section-intro" data-reveal>Guide, scadenze e risposte oneste per chi si sposa in Romagna, direttamente nella vostra casella di posta. Vi potete cancellare quando volete.</p>
           </div>
 
           <!--
-            FORM DEL CLUB in due passi. I dati vanno a /api/iscrizione (api/iscrizione.js), che li salva e chiede di confermare l'email.
+            FORM DEL CLUB in due passi. I dati vanno a /api/iscrizione (api/iscrizione.js), che controlla l'indirizzo email e li salva.
             Fasce, servizi, stili e regola calda/tiepida: js/regole.js. Il book si scarica alla fine, solo con il consenso a essere ricontattati.
           -->
           <div class="signup" data-signup data-endpoint="/api/iscrizione" data-reveal>
@@ -269,7 +269,36 @@
               <div class="field">
                 <label for="f-email">Email</label>
                 <input id="f-email" name="email" type="email" autocomplete="email" inputmode="email" spellcheck="false" maxlength="254" placeholder="giulia@esempio.it…" required>
+                <p class="field-help" role="status" data-email-avviso hidden>Intendevate <button type="button" class="correggi" data-email-correggi></button>?</p>
               </div>
+
+              <fieldset class="group" aria-describedby="periodo-zona-aiuto">
+                <legend>Quando vi sposate?</legend>
+                <div class="field-row">
+                  <div class="field">
+                    <label for="f-mese" class="sr-only">Mese</label>
+                    <select id="f-mese" name="mese" data-mesi>
+                      <option value="">Mese</option>
+                    </select>
+                  </div>
+                  <div class="field">
+                    <label for="f-anno" class="sr-only">Anno</label>
+                    <select id="f-anno" name="anno" data-anni>
+                      <option value="">Anno</option>
+                    </select>
+                  </div>
+                </div>
+                <label class="check">
+                  <input type="checkbox" name="data_non_decisa" data-non-decisa>
+                  <span>Non abbiamo ancora deciso</span>
+                </label>
+              </fieldset>
+
+              <fieldset class="group" role="radiogroup" aria-required="true" aria-describedby="periodo-zona-aiuto" data-zona>
+                <legend>Dove?</legend>
+                <div class="pills" data-opzioni="zona" data-tipo="radio"></div>
+              </fieldset>
+              <p class="field-help" id="periodo-zona-aiuto">Periodo e zona ci servono per darvi le scadenze giuste: chi si sposa a giugno a Cervia ha tempi diversi da chi si sposa a novembre in collina.</p>
 
               <!-- Campo trappola per lo spam: nascosto alle persone, lasciarlo vuoto -->
               <div class="hp" aria-hidden="true">
@@ -298,33 +327,6 @@
               <div class="signup-head">
                 <h3 class="signup-title" id="passo2-title" tabindex="-1">Ci raccontate il vostro matrimonio?</h3>
                 <p class="field-help">Rispondete solo a quello che volete. Per avere il book basta la casella del ricontatto, qui in fondo.</p>
-              </div>
-
-              <fieldset class="group">
-                <legend>Data del matrimonio</legend>
-                <div class="field-row">
-                  <div class="field">
-                    <label for="f-mese" class="sr-only">Mese</label>
-                    <select id="f-mese" name="mese" data-mesi>
-                      <option value="">Mese</option>
-                    </select>
-                  </div>
-                  <div class="field">
-                    <label for="f-anno" class="sr-only">Anno</label>
-                    <select id="f-anno" name="anno" data-anni>
-                      <option value="">Anno</option>
-                    </select>
-                  </div>
-                </div>
-                <label class="check">
-                  <input type="checkbox" name="data_non_decisa" data-non-decisa>
-                  <span>Non l'abbiamo ancora decisa</span>
-                </label>
-              </fieldset>
-
-              <div class="field">
-                <label for="f-citta">Città o zona</label>
-                <input id="f-citta" name="citta" type="text" autocomplete="off" maxlength="80" placeholder="Lago di Como, Puglia…">
               </div>
 
               <fieldset class="group">
@@ -382,7 +384,7 @@
               <p class="signup-fine-title" tabindex="-1" data-fine-titolo></p>
               <p class="signup-ok-text" data-fine-testo></p>
               <!-- BOOK: compare solo se hanno accettato di essere ricontattati (js/main.js).
-                   "download" è il nome con cui arriva sul loro telefono: è scritto anche in conferma/index.html e vercel.json -->
+                   "download" è il nome con cui arriva sul loro telefono: è scritto anche in vercel.json -->
               <a class="btn btn--primary btn--block" href="assets/pdf/weddiny-book.pdf" download="Weddiny - I 10 errori più costosi.pdf" data-book hidden>Scaricate il book</a>
               <a class="btn btn--link btn--block" href="https://www.instagram.com/weddiny/" target="_blank" rel="noopener" data-instagram>Seguiteci su Instagram</a>
             </div>
@@ -395,6 +397,7 @@
   <footer class="footer">
     <div class="wrap">
       <span class="footer-logo mark mark--full" role="img" aria-label="Weddiny, modern wedding club"></span>
+      <p class="footer-firma">Dovrai solo dire Lo voglio</p>
       <div class="footer-cols">
         <nav aria-label="Sezioni del sito">
           <h2>Il club</h2>

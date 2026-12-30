@@ -75,7 +75,7 @@
 .numero[aria-pressed="true"] { background: var(--almond); color: var(--ink); }
 
 /* ---------- Filtri ---------- */
-.filtri { display: grid; grid-template-columns: minmax(220px, 2fr) repeat(5, minmax(130px, 1fr)); gap: 12px; margin-top: 24px; }
+.filtri { display: grid; grid-template-columns: minmax(200px, 2fr) repeat(6, minmax(116px, 1fr)); gap: 12px; margin-top: 24px; }
 .filtri .field { min-width: 0; }
 .filtri .field input, .filtri .field select { height: 44px; font-size: 15px; text-overflow: ellipsis; }
 .conteggio { margin-top: 20px; font-size: 14px; color: var(--ink-2); }
@@ -156,7 +156,6 @@
   .filtri { grid-template-columns: repeat(6, 1fr); }
   .filtri .field { grid-column: span 2; }
   .filtri .filtri-cerca { grid-column: 1 / -1; }
-  .filtri .field:nth-child(n + 5) { grid-column: span 3; }
   .accessi { grid-template-columns: 1fr; }
   .persone { grid-row: auto; }
   .tabella .largo { display: none; }
@@ -168,7 +167,6 @@
   .barra-nav button { padding: 0 10px; }
   .area-main { padding-top: 24px; }
   .filtri .field:not(.filtri-cerca) { grid-column: span 3; }
-  .filtri .field:last-child { grid-column: 1 / -1; }
   .numeri { grid-template-columns: 1fr 1fr; margin-top: 24px; }
   .numero { padding: 14px 16px; }
   .numero:nth-child(odd) { border-left: 0; }

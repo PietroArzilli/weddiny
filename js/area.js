@@ -27,7 +27,7 @@ function el(tag, attributi = {}, ...figli) {
 const STATI = { nuova: 'Nuova', contattata: 'Contattata', in_corso: 'In corso', chiusa: 'Chiusa' };
 const TIPI = { calda: 'Calda', tiepida: 'Tiepida' };
 const NOMI_CONSENSI = { email: 'Consigli via email', ricontatto: 'Ricontatto', fornitori: 'Contatti ai fornitori' };
-const FATTI = { privacy: 'Informativa privacy', conferma: 'Indirizzo email confermato' }; // stanno nella storia ma non sono consensi che si revocano
+const FATTI = { privacy: 'Informativa privacy' }; // sta nella storia ma non è un consenso che si revoca
 const RIGHE_PER_VOLTA = 100;
 const PAGINA_DATABASE = 1000; // il massimo che Supabase restituisce in una richiesta
 
@@ -37,6 +37,8 @@ const giornoOra = (iso) => new Intl.DateTimeFormat('it-IT', { dateStyle: 'medium
 const meseAnno = (data) => new Intl.DateTimeFormat('it-IT', { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(new Date(`${data}T00:00:00Z`));
 const numero = (n) => new Intl.NumberFormat('it-IT').format(n);
 const quandoSiSposa = (c) => (c.data_matrimonio ? meseAnno(c.data_matrimonio) : c.data_non_decisa ? 'Non ancora decisa' : '');
+// Prima del 30/12/2026 la zona era un testo libero
+const doveSiSposa = (c) => etichetta('zona', c.zona) || c.citta || '';
 const telefonoLeggibile = (t) => (t || '').replace(/^(\+39)(\d{3})(\d+)$/, '$1 $2 $3');
 
 // Chi si è iscritto dal 29/12/2026 ha solo il nome: il cognome non si chiede più
@@ -315,7 +317,7 @@ $$('[data-sezione]').forEach((b) => b.addEventListener('click', () => apriSezion
 function prepara(c) {
   c.mesi = c.data_matrimonio ? mesiDaOggi(c.data_matrimonio.slice(0, 7)) : null;
   c.tipo = tipoDellaRiga(c);
-  c.testoCerca = [c.nome, c.cognome, c.email, c.telefono, c.citta, arrivaDa(c)].filter(Boolean).join(' ').toLowerCase();
+  c.testoCerca = [c.nome, c.cognome, c.email, c.telefono, doveSiSposa(c), arrivaDa(c)].filter(Boolean).join(' ').toLowerCase();
   return c;
 }
 
@@ -393,6 +395,7 @@ function filtrate() {
   const trovate = coppie.filter((c) => RAPIDI[rapido].vale(c)
     && (cifre ? (c.telefono || '').includes(cifre) : parole.every((p) => c.testoCerca.includes(p)))
     && (!f.quando.value || valeQuando(f.quando.value, c.mesi))
+    && (!f.zona.value || c.zona === f.zona.value)
     && (!f.budget.value || c.budget === f.budget.value)
     && (!f.stato.value || c.stato === f.stato.value)
     && (!f.consenso.value || c[f.consenso.value]));
@@ -414,7 +417,7 @@ function riga(c) {
       el('button', { type: 'button', class: 'nome-btn', 'data-apri': c.id, onclick: (e) => { e.stopPropagation(); apri(); } }, nomeIntero(c)),
       el('span', { class: 'sotto' }, c.email)),
     el('td', { class: 'a-destra' }, tagTipo(c.tipo)),
-    el('td', {}, vuoto(quandoSiSposa(c)), c.citta ? el('span', { class: 'sotto' }, c.citta) : null),
+    el('td', {}, vuoto(quandoSiSposa(c)), doveSiSposa(c) ? el('span', { class: 'sotto' }, doveSiSposa(c)) : null),
     el('td', { class: 'largo' }, vuoto(etichetta('budget', c.budget))),
     el('td', { class: 'largo' }, vuoto(etichetta('location', c.location))),
     el('td', { class: 'a-destra' }, STATI[c.stato]),
@@ -460,6 +463,7 @@ function ricomincia() {
 
 const filtri = $('[data-filtri]');
 Object.entries(STATI).forEach(([value, nome]) => filtri.stato.append(el('option', { value }, nome)));
+OPZIONI.zona.forEach((o) => filtri.zona.append(el('option', { value: o.value }, o.label)));
 OPZIONI.budget.forEach((o) => filtri.budget.append(el('option', { value: o.value }, o.label)));
 filtri.addEventListener('input', ricomincia);
 filtri.addEventListener('submit', (e) => e.preventDefault());
@@ -480,7 +484,7 @@ const COLONNE = [
   ['Tipo', (c) => TIPI[c.tipo]],
   ['Stato', (c) => STATI[c.stato]],
   ['Matrimonio', quandoSiSposa],
-  ['Zona', (c) => c.citta],
+  ['Zona', doveSiSposa],
   ['Invitati', (c) => etichetta('invitati', c.invitati)],
   ['Budget', (c) => etichetta('budget', c.budget)],
   ['Location', (c) => etichetta('location', c.location)],
@@ -490,7 +494,6 @@ const COLONNE = [
   ['Mezzo', (c) => c.provenienza?.mezzo],
   ['Campagna', (c) => c.provenienza?.campagna],
   ['Post o annuncio', (c) => c.provenienza?.contenuto],
-  ['Email confermata', (c) => (c.email_confermata_il ? 'Sì' : 'No')],
   ['Ok al ricontatto', (c) => (c.consenso_ricontatto ? 'Sì' : 'No')],
   ['Ok alle email', (c) => (c.consenso_email ? 'Sì' : 'No')],
   ['Ok ai fornitori', (c) => (c.consenso_fornitori ? 'Sì' : 'No')],
@@ -557,13 +560,12 @@ function disegnaScheda() {
         el('select', { id: 'c-stato', onchange: cambiaStato }, Object.entries(STATI).map(([value, nome]) => el('option', { value, selected: value === c.stato }, nome)))),
       el('section', {}, el('h3', {}, 'Contatti'), el('dl', { class: 'dati' },
         voce('Email', el('a', { href: `mailto:${encodeURIComponent(c.email)}` }, c.email)),
-        voce('Conferma', c.email_confermata_il ? `Confermata il ${giorno(c.email_confermata_il)}` : c.conferma_inviata_il ? 'Non ancora confermata' : 'Mai chiesta'),
         voce('Telefono', c.telefono ? el('a', { href: `tel:${c.telefono}` }, telefonoLeggibile(c.telefono)) : ''),
         voce('Iscritta il', giornoOra(c.creata_il)),
         voce('Arriva da', arrivaDa(c)))),
       el('section', {}, el('h3', {}, 'Matrimonio'), el('dl', { class: 'dati' },
         voce('Data', quandoSiSposa(c)),
-        voce('Zona', c.citta),
+        voce('Zona', doveSiSposa(c)),
         voce('Invitati', etichetta('invitati', c.invitati)),
         voce('Budget', etichetta('budget', c.budget)),
         voce('Location', etichetta('location', c.location)),
@@ -618,7 +620,7 @@ async function aggiornaStoria(id) {
       n.autore === io.utente ? conferma('Elimina', 'Elimina la nota', 'Sì, elimina', (b) => eliminaNota(n.id, b)) : null)));
     $('[data-storia]', scheda).replaceChildren(...consensi.map((r) => el('li', {},
       el('strong', {}, FATTI[r.tipo] ?? `${NOMI_CONSENSI[r.tipo]}: ${r.dato ? 'dato' : 'revocato'}`),
-      el('span', { class: 'sotto' }, `${giornoOra(r.registrato_il)}${r.registrato_da ? `, registrato da ${nomeMembro(r.registrato_da) || 'una persona non più nel team'}` : r.tipo === 'conferma' ? '' : ', dal form del sito'}`),
+      el('span', { class: 'sotto' }, `${giornoOra(r.registrato_il)}${r.registrato_da ? `, registrato da ${nomeMembro(r.registrato_da) || 'una persona non più nel team'}` : ', dal form del sito'}`),
       el('p', {}, r.testo))));
   } catch (err) {
     console.error('[Weddiny]', err);

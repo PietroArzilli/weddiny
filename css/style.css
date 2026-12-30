@@ -407,6 +407,7 @@ ol[role="list"] { list-style: none; margin: 0; padding: 0; }
 .field label { font-size: 14px; font-weight: 600; }
 .field-help { font-size: 13px; line-height: 1.45; color: var(--ink-3); }
 .field-help a { color: var(--ink-2); }
+.correggi { padding: 6px 0; border: 0; background: none; font: inherit; font-weight: 600; color: var(--violet); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; overflow-wrap: anywhere; }
 .field--dentro { margin: -8px 0 0 32px; }
 .optional { font-weight: 400; color: var(--ink-3); }
 .field input, .field select {
@@ -431,6 +432,7 @@ ol[role="list"] { list-style: none; margin: 0; padding: 0; }
 .group { display: grid; gap: 10px; margin: 0; padding: 0; border: 0; min-width: 0; }
 .group legend { padding: 0; margin-bottom: 10px; font-size: 14px; font-weight: 600; }
 .group legend .optional { margin-left: 4px; }
+.group[aria-invalid="true"] .pill span { border-color: var(--red); }
 
 /* Scelte a pillola: radio o checkbox nascosti, si vede l'etichetta */
 .pills { display: flex; flex-wrap: wrap; gap: 8px; }
@@ -464,6 +466,7 @@ ol[role="list"] { list-style: none; margin: 0; padding: 0; }
 /* ---------- Footer ---------- */
 .footer { background: var(--mahogany); color: var(--almond); padding-block: clamp(72px, 9vw, 120px) 32px; margin-top: var(--gutter); }
 .footer-logo { width: min(560px, 80%); color: var(--almond); }
+.footer-firma { margin-top: 24px; font-family: var(--font-serif); font-size: clamp(20px, 2vw, 26px); color: var(--peach); }
 .footer-cols {
   display: grid; grid-template-columns: repeat(3, minmax(0, 220px)); gap: 32px;
   margin-top: clamp(56px, 7vw, 96px);
@@ -504,7 +507,7 @@ ol[role="list"] { list-style: none; margin: 0; padding: 0; }
 .cookie-scelte { display: grid; gap: 12px; padding-block: 16px; border-block: 1px solid var(--line); }
 .cookie-scelte strong { color: var(--ink); font-weight: 600; }
 
-/* ---------- Pagine semplici: privacy, cookie, conferma ---------- */
+/* ---------- Pagine semplici: privacy e cookie ---------- */
 .nav--semplice .nav-inner { grid-template-columns: 1fr auto; }
 .pagina { max-width: 760px; padding-block: clamp(56px, 8vw, 104px); }
 .pagina h1 {
@@ -523,8 +526,6 @@ ol[role="list"] { list-style: none; margin: 0; padding: 0; }
 .pagina table { width: 100%; border-collapse: collapse; font-size: 15px; line-height: 1.45; }
 .pagina th { padding: 10px 16px 10px 0; text-align: left; font-weight: 600; border-bottom: 1px solid rgb(62 18 14 / 0.24); }
 .pagina td { padding: 12px 16px 12px 0; vertical-align: top; color: var(--ink-2); border-bottom: 1px solid var(--line); }
-.conferma-pagina { min-height: calc(100svh - var(--nav-h)); display: grid; align-content: center; }
-.conferma-pagina h1:focus { outline: none; }
 
 /* ---------- Movimento ---------- */
 .js [data-reveal] {

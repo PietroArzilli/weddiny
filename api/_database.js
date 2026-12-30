@@ -58,21 +58,24 @@ export async function chiamaSupabase(metodo, percorso, corpo, { token } = {}) {
 const funzione = (nome, dati) => chiamaSupabase('POST', `/rest/v1/rpc/${nome}`, dati);
 
 /**
- * Passo 1: crea la coppia oppure, se l'email c'è già, aggiorna il nome. La provenienza resta quella della prima volta.
- * @param {{email:string, nome:string, provenienza:object|null}} c
+ * Passo 1: crea la coppia oppure, se l'email c'è già, aggiorna nome, periodo e zona. La provenienza resta quella della prima volta.
+ * @param {{email:string, nome:string, dataMatrimonio:string|null, dataNonDecisa:boolean, zona:string, provenienza:object|null}} c
  * @param {Record<string,string>} consensi  { tipo: testo della casella }, solo quelli dati
  */
 export const registraIscrizione = (c, consensi) => funzione('registra_iscrizione', {
-  p_nome: c.nome, p_email: c.email, p_consensi: consensi, p_provenienza: c.provenienza ?? null,
+  p_nome: c.nome,
+  p_email: c.email,
+  p_data: c.dataMatrimonio ? `${c.dataMatrimonio}-01` : null,
+  p_data_non_decisa: c.dataNonDecisa,
+  p_zona: c.zona,
+  p_consensi: consensi,
+  p_provenienza: c.provenienza ?? null,
 });
 
 /** Passo 2: aggiunge i dettagli del matrimonio. I valori sono i codici di js/regole.js, null = non risposto. */
 export const registraDettagli = (email, d, consensi) => funzione('registra_dettagli', {
   p_email: email,
   p_telefono: d.telefono,
-  p_data: d.dataMatrimonio ? `${d.dataMatrimonio}-01` : null,
-  p_data_non_decisa: d.dataNonDecisa,
-  p_citta: d.citta,
   p_invitati: d.invitati,
   p_budget: d.budget,
   p_location: d.location,
