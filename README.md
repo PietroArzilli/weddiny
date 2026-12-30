@@ -2,8 +2,8 @@
 
 - **Landing** (`index.html`, `css/style.css`, `js/main.js`): sito statico con il form del club.
 - **Area privata** (`area/`, `css/area.css`, `js/area.js`): il pannello con tutte le coppie iscritte, su `/area`.
-- **Pagine di servizio**: `conferma/` (ci si arriva dal link nell'email), `privacy/`, `cookie/`.
-- **Server** (`api/`): poche funzioni su Vercel che salvano le iscrizioni, mandano le email di conferma e gestiscono gli accessi.
+- **Pagine di servizio**: `privacy/`, `cookie/`.
+- **Server** (`api/`): poche funzioni su Vercel che salvano le iscrizioni, le cancellano alla scadenza e gestiscono gli accessi.
 - **Database** (`supabase/`): Supabase, dove stanno le coppie. Brevo serve solo per le email.
 
 Logo e foto sono estratti dal deck "Weddiny - Proposta Visual Identity" di Kodama Studio. I loghi sono vettoriali (SVG) e prendono il colore dal CSS.
@@ -58,18 +58,19 @@ Se poi `git pull` si ferma, vuol dire che hai modifiche locali da salvare o da m
 
 Sta nella sezione `#club`. I pulsanti "Entra nel club" e "Ricevi il book gratis" portano lì.
 
-1. **Passo 1, obbligatorio**: nome, email e, se vogliono, consigli e proposte via email. Vicino al pulsante c'è il link all'informativa, senza casella da spuntare. Con l'invio la coppia viene salvata nel database e su Brevo nella lista "Iscritti".
-2. **Passo 2, facoltativo**: data, zona, invitati, budget, location, servizi cercati, stile e due consensi separati: essere ricontattati e passare i dati ai fornitori. Il telefono compare solo con l'ok a essere ricontattati, ed è facoltativo. Serve a registrare i dati: si salva anche se le due caselle restano vuote, e la pagina non promette nessuna chiamata. Chi accetta di essere ricontattato può scaricare il book, gli altri no. Aggiorna la stessa coppia. Se è calda finisce anche nella lista "Calde". Chi preme "Salta" resta tiepido.
+1. **Passo 1, obbligatorio**: nome, email, periodo e zona del matrimonio (con "Non abbiamo ancora deciso" e "Romagna, ma non sappiamo dove") e, se vogliono, consigli e proposte via email. Vicino al pulsante c'è il link all'informativa, senza casella da spuntare. Con l'invio la coppia viene salvata nel database e su Brevo nella lista "Iscritti".
+2. **Passo 2, facoltativo**: invitati, budget, location, servizi cercati, stile e due consensi separati: essere ricontattati e passare i dati ai fornitori. Il telefono compare solo con l'ok a essere ricontattati, ed è facoltativo. Serve a registrare i dati: si salva anche se le due caselle restano vuote, e la pagina non promette nessuna chiamata. Chi accetta di essere ricontattato può scaricare il book, gli altri no. Aggiorna la stessa coppia. Se è calda finisce anche nella lista "Calde". Chi preme "Salta" resta tiepido.
 
 Dove si cambia cosa:
 
 | Cosa | Dove |
 |---|---|
-| Fasce (invitati, budget, location), servizi, stili, regola calda/tiepida, formato del telefono | `js/regole.js` |
-| Il file del book | `assets/pdf/weddiny-book.pdf`. Il pulsante compare alla fine, solo con il consenso a essere ricontattati. Il nome con cui si scarica è in `download` (`index.html`, `conferma/index.html`) e in `vercel.json`. Se cambia il book, aggiorna anche la sezione `#book` e le immagini `assets/img/book-copertina.webp` e `book-pagina.webp` |
+| Zone, fasce (invitati, budget, location), servizi, stili, regola calda/tiepida, formato del telefono, durata dei dati | `js/regole.js` |
+| Il file del book | `assets/pdf/weddiny-book.pdf`. Il pulsante compare alla fine, solo con il consenso a essere ricontattati. Il nome con cui si scarica è in `download` (`index.html`) e in `vercel.json`. Se cambia il book, aggiorna anche la sezione `#book` e le immagini `assets/img/book-copertina.webp` e `book-pagina.webp` |
 | Testi dei consensi salvati nel database | `js/regole.js`, `CONSENSI`: devono essere uguali a quelli in `index.html`, `npm test` lo controlla |
 | Informativa privacy | `privacy/index.html`. Se cambia il testo si cambia la data lì e in `js/regole.js`, `VERSIONE_INFORMATIVA`: resta scritta accanto a ogni iscrizione |
-| Email di conferma e promemoria | `api/_posta.js` |
+| Controllo dell'indirizzo email | `js/regole.js`, `EMAIL_VALIDA` e `suggerisciEmail` (errori di battitura), e `api/_indirizzo.js` (dominio e indirizzi temporanei) |
+| Cancellazione dopo 24 mesi | `api/scadenze.js`. La durata è `MESI_CONSERVAZIONE` in `js/regole.js`, l'orario è in `vercel.json` |
 | Attributi e liste su Brevo | `api/_crm.js`, `ATTRIBUTI` e `LISTE` |
 | Testi delle caselle e dei messaggi | `index.html` (form) e `js/main.js` (messaggi) |
 
@@ -81,15 +82,18 @@ Come è fatto il codice:
 - Se `BREVO_API_KEY` manca, Brevo si salta. Se manca il database: in locale l'invio è simulato, online il form dà errore, così nessuna iscrizione si perde in silenzio.
 - Le chiavi segrete stanno solo sul server, nelle variabili d'ambiente: il browser non le vede mai.
 
-## Conferma dell'indirizzo e promemoria
+## Controllo dell'indirizzo email
 
-Dopo il passo 1 parte un'email con un link valido 7 giorni. Chi lo apre arriva su `/conferma`, conferma l'indirizzo e può scaricare il book (se ha dato l'ok al ricontatto) o rispondere alle domande che ha saltato.
+Il sito non manda nessuna email di verifica (scelta del 30/12/2026). L'indirizzo si controlla nel form, prima di salvare:
 
-- **La newsletter arriva solo a chi ha confermato.** Chi ha spuntato la casella ma non ha aperto il link resta in "Iscritti".
-- Il secondo passo del form non aspetta la conferma.
-- **Si accende** con `npm run posta:prepara`, dopo aver collegato Brevo: chiede mittente e indirizzo per le risposte e li salva su Vercel. Finché non è fatto non parte niente e la pagina non dice di guardare la posta.
-- **Il promemoria** è uno solo, dopo 24 ore, a chi non ha confermato. Il consulente privacy ha detto sì il 29/12/2026: si accende con `posta:prepara`, che lo chiede. Lo fa partire Vercel ogni ora, dalle 8 alle 17 UTC (`crons` in `vercel.json`, `api/promemoria.js`).
-- Chi ha già confermato e rimanda il form riceve un avviso, non un altro link.
+1. **Forma**: niente spazi, virgole o lettere accentate.
+2. **Errori di battitura**: se il dominio somiglia a uno molto usato (`gmial.com`, `gmail.it`), la pagina propone quello giusto e si corregge con un clic. Se la coppia preme di nuovo il pulsante, vale quello che ha scritto.
+3. **Dominio**: il server chiede al DNS se la parte dopo la @ esiste e riceve posta. Al DNS arriva solo il dominio, mai l'indirizzo intero. Se il DNS non risponde l'iscrizione vale lo stesso.
+4. **Indirizzi temporanei** (yopmail, mailinator e simili): rifiutati. L'elenco è in `api/_indirizzo.js`.
+
+**Cosa non può sapere**: se la casella esiste davvero e se è di chi compila il form. Un nome scritto male prima della @ passa. Gli indirizzi sbagliati si vedono su Brevo dopo il primo invio, tra le email respinte.
+
+Nessuno viene cancellato per l'indirizzo: tutte le coppie restano 24 mesi, come scritto nell'informativa.
 
 ## Misurazione e cookie
 
@@ -106,7 +110,7 @@ Per esempio, il link nella bio: `https://weddiny.com/?utm_source=instagram&utm_m
 
 **Gli strumenti** si accendono in `js/misurazione.js`:
 
-- `META_PIXEL_ID`: l'ID del Pixel di Meta. Parte solo dopo "Accetta". Conta `Lead` dopo un'iscrizione riuscita e `CompleteRegistration` quando confermano l'email.
+- `META_PIXEL_ID`: l'ID del Pixel di Meta. Parte solo dopo "Accetta". Conta `Lead` dopo un'iscrizione riuscita.
 - `VERCEL_ANALYTICS`: le visite, senza cookie. Va acceso prima su Vercel (Analytics → Enable).
 
 **Il banner** (`js/cookie.js`) compare solo se è acceso uno strumento che ha bisogno del consenso. Con `?bozza` si vede sempre. "Preferenze cookie", in fondo a ogni pagina, lo riapre. Se aggiungi uno strumento, aggiungilo anche in `cookie/index.html`.
@@ -168,7 +172,7 @@ Le liste, nella cartella "Sito Weddiny":
 | Lista | Chi c'è dentro | Cosa si può mandare |
 |---|---|---|
 | `Iscritti` | Tutte le coppie | Solo comunicazioni sull'iscrizione, niente promozioni |
-| `Newsletter` | Chi ha accettato consigli e proposte via email e ha confermato l'indirizzo | Consigli e proposte |
+| `Newsletter` | Chi ha accettato consigli e proposte via email | Consigli e proposte |
 | `Calde` | Le coppie calde, che hanno accettato di essere ricontattate | Proposte per il loro matrimonio |
 
 Come resta aggiornato: ogni iscrizione, revoca o eliminazione arriva subito anche a Brevo. Se Brevo non risponde la coppia resta segnata nel database e il pannello la rimanda alla prima apertura. Non modificare le coppie direttamente su Brevo: al primo aggiornamento tornano come nel database. Chi si disiscrive da un'email resta disiscritto su Brevo, ma nel pannello il consenso va revocato a mano.
@@ -196,11 +200,15 @@ Le chiavi stanno solo sul sito pubblicato: nelle anteprime la landing si vede ma
 
 ## Privacy
 
-`privacy/index.html` e `cookie/index.html` sono state **approvate dal consulente privacy il 29/12/2026**, insieme ai testi dei consensi. Descrivono quello che il sito fa davvero: se cambia il sito cambiano anche loro, e vanno fatte ricontrollare.
+Il consulente privacy ha approvato il 29/12/2026 `privacy/index.html`, `cookie/index.html` e i testi dei consensi. **La versione del 30/12/2026 dell'informativa va fatta ricontrollare**: periodo e zona sono obbligatori, la cancellazione è automatica, c'è il passaggio alla nuova società e non ci sono più email di verifica. Anche `cookie/index.html` ha una riga in meno. Le due pagine descrivono quello che il sito fa davvero: se cambia il sito cambiano anche loro, e vanno fatte ricontrollare.
 
 Se scegliete di usare i testi di iubenda, sostituiscono queste due pagine: i link in fondo alle pagine e nel form restano gli stessi. Il banner c'è già, quindi quello di iubenda non serve.
 
-L'informativa promette 24 mesi dopo il matrimonio, o dall'iscrizione se la data manca. Nessuna coppia viene cancellata in automatico: si elimina a mano dall'area privata. Chi viene passato a un fornitore va segnato nelle note, perché la coppia può chiedere a chi.
+**Cancellazione automatica.** Ogni notte `api/scadenze.js` elimina per sempre, da Brevo e dal database, le coppie arrivate a 24 mesi dal matrimonio, o dall'iscrizione se la data manca. Vanno via anche note e consensi. Del matrimonio si conosce solo il mese, quindi si conta dal giorno 1. Funziona solo se su Vercel c'è `CRON_SECRET`: la crea `npm run chiavi:vercel`. Prima della scadenza si elimina a mano dall'area privata.
+
+Chi viene passato a un fornitore va segnato nelle note, perché la coppia può chiedere a chi.
+
+**Passaggio alla nuova società.** L'informativa lo prevede nel corso del 2027. Prima del passaggio vanno fatte tre cose: scrivere a tutte le coppie con nome e contatti della nuova società, eliminare dall'area privata chi si oppone, aggiornare titolare e sezione "passaggio" in `privacy/index.html`.
 
 ## Da completare
 
@@ -208,7 +216,9 @@ L'informativa promette 24 mesi dopo il matrimonio, o dall'iscrizione se la data 
 |---|---|
 | Statistiche anonime su Brevo | vedi "Brevo: come si collega", punto 7 |
 | Conferma delle tre frasi di "Chi siamo" | `index.html`, sezione `#chi-siamo` |
-| Email di conferma | `npm run posta:prepara` |
+| Ok del consulente alle informative del 30/12/2026, compresa la scelta di non mandare email di verifica | `privacy/index.html`, `cookie/index.html` |
+| Nome e data della nuova società, quando si sanno | `privacy/index.html`, sezione "passaggio" |
+| Chiave per la cancellazione automatica | `npm run chiavi:vercel` |
 | ID del Pixel di Meta, statistiche di Vercel | `js/misurazione.js` |
 | Aggiornamento del database online | vedi "Database", nell'ordine scritto lì |
 | Font del brand (Neue Haas Grotesk, New Kansas) | `index.html`, link ai font, e `css/style.css`, variabili `--font-sans` e `--font-serif` |

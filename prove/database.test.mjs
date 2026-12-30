@@ -15,7 +15,7 @@ before(async () => {
   if (!locale) return;
   persone.membro = await creaPersona('membro', { nelTeam: true });
   persone.estraneo = await creaPersona('estraneo', { nelTeam: false });
-  coppia = await registraIscrizione({ nome: 'Ada', email: indirizzo('coppia'), provenienza: { canale: 'instagram' } }, { privacy: 'testo', email: 'testo' });
+  coppia = await registraIscrizione({ nome: 'Ada', email: indirizzo('coppia'), dataMatrimonio: '2030-05', dataNonDecisa: false, zona: 'ravenna', provenienza: { canale: 'instagram' } }, { privacy: 'testo', email: 'testo' });
 });
 after(() => (locale ? pulisci(Object.values(persone)) : undefined));
 
@@ -24,10 +24,7 @@ const TABELLE = ['coppie', 'consensi', 'note', 'membri'];
 test('chi non è entrato non legge e non scrive niente', opzioni, async () => {
   for (const t of TABELLE) assert.ok([401, 403].includes((await browser('GET', `/rest/v1/${t}?select=*`)).stato), t);
   for (const [nome, corpo] of [
-    ['registra_iscrizione', { p_nome: 'x', p_email: 'x@example.com', p_consensi: {}, p_provenienza: null }],
-    ['prenota_conferma', { p_coppia: coppia }],
-    ['prenota_promemoria', { p_quanti: 1 }],
-    ['conferma_email', { p_coppia: coppia }],
+    ['registra_iscrizione', { p_nome: 'x', p_email: 'x@example.com', p_data: null, p_data_non_decisa: true, p_zona: 'fuori', p_consensi: {}, p_provenienza: null }],
     ['revoca_consenso', { p_coppia: coppia, p_tipo: 'email' }],
   ]) assert.ok([401, 403, 404].includes((await browser('POST', `/rest/v1/rpc/${nome}`, corpo)).stato), nome);
 });
@@ -76,13 +73,13 @@ test('le note hanno sempre il nome di chi le scrive', opzioni, async () => {
 
 test('i consensi: un nuovo invio non li cancella, la revoca sì e resta scritta', opzioni, async () => {
   const email = indirizzo('coppia');
-  await registraIscrizione({ nome: 'Adele', email, provenienza: { canale: 'tiktok' } }, { privacy: 'testo' });
-  await registraDettagli(email, { telefono: '+393331111111', servizi: ['foto'], dataMatrimonio: '2030-05', dataNonDecisa: false, citta: 'Lago', invitati: null, budget: '15-30', location: null, stili: ['mare'] }, { ricontatto: 'sì' });
-  await registraDettagli(email, { telefono: null, servizi: [], dataMatrimonio: null, dataNonDecisa: false, citta: '', invitati: '50-100', budget: null, location: null, stili: [] }, {});
+  await registraIscrizione({ nome: 'Adele', email, dataMatrimonio: null, dataNonDecisa: true, zona: 'rimini', provenienza: { canale: 'tiktok' } }, { privacy: 'testo' });
+  await registraDettagli(email, { telefono: '+393331111111', servizi: ['foto'], invitati: null, budget: '15-30', location: null, stili: ['mare'] }, { ricontatto: 'sì' });
+  await registraDettagli(email, { telefono: null, servizi: [], invitati: '50-100', budget: null, location: null, stili: [] }, {});
   const [c] = await chiamaSupabase('GET', `/rest/v1/coppie?id=eq.${coppia}`);
   assert.deepEqual(
-    [c.nome, c.telefono, c.provenienza.canale, c.servizi, c.data_matrimonio, c.citta, c.invitati, c.budget, c.stili, c.consenso_email, c.consenso_ricontatto, c.consenso_fornitori],
-    ['Adele', '+393331111111', 'instagram', ['foto'], '2030-05-01', 'Lago', '50-100', '15-30', ['mare'], true, true, false],
+    [c.nome, c.telefono, c.provenienza.canale, c.servizi, c.data_matrimonio, c.data_non_decisa, c.zona, c.invitati, c.budget, c.stili, c.consenso_email, c.consenso_ricontatto, c.consenso_fornitori],
+    ['Adele', '+393331111111', 'instagram', ['foto'], null, true, 'rimini', '50-100', '15-30', ['mare'], true, true, false],
   );
 
   const { token, id } = persone.membro;

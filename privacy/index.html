@@ -23,13 +23,16 @@
   </header>
 
   <!--
-    Approvata dal consulente privacy il 29/12/2026: se cambia va fatta ricontrollare. Descrive quello che il sito fa davvero al 29/12/2026.
+    DA RICONTROLLARE CON IL CONSULENTE: ha approvato la versione del 29/12/2026. Quella del 30/12/2026 cambia cinque punti:
+    periodo e zona obbligatori ("dati"), a cosa servono ("perche"), cancellazione automatica ("durata"), passaggio alla nuova società
+    ("passaggio", "perche" e "chi"), nessuna email di verifica ("dati" e "perche").
+    Quando si conoscono nome e data della nuova società va aggiornata la sezione "passaggio".
     Se cambi il testo aggiorna la data qui sotto e VERSIONE_INFORMATIVA in js/regole.js: accanto a ogni iscrizione resta
     scritto quale versione c'era.
   -->
   <main id="main" class="wrap pagina">
     <h1>Informativa privacy</h1>
-    <p class="pagina-data">Versione del <span data-versione>29/12/2026</span></p>
+    <p class="pagina-data">Versione del <span data-versione>30/12/2026</span></p>
     <p>Quando vi iscrivete al club ci lasciate dei dati personali. Qui trovate quali, a cosa servono, chi li vede e come farli cancellare, come chiede l'articolo 13 del GDPR (Regolamento UE 2016/679).</p>
 
     <h2 id="titolare">Chi è responsabile dei dati</h2>
@@ -38,13 +41,13 @@
 
     <h2 id="dati">Quali dati raccogliamo</h2>
     <ul>
-      <li><strong>Per iscrivervi:</strong> nome ed email. Senza questi due dati non possiamo iscrivervi.</li>
-      <li><strong>Solo se rispondete alle domande facoltative:</strong> data del matrimonio, zona, numero di invitati, budget, location, servizi che cercate, stile.</li>
+      <li><strong>Per iscrivervi:</strong> nome, email, periodo e zona del matrimonio. Senza questi dati non possiamo iscrivervi, ma se non avete ancora deciso la data o il posto basta dircelo.</li>
+      <li><strong>Solo se rispondete alle domande facoltative:</strong> numero di invitati, budget, location, servizi che cercate, stile.</li>
       <li><strong>Solo se accettate di essere ricontattati e lo scrivete:</strong> numero di telefono.</li>
       <li><strong>Da dove arrivate:</strong> il canale, la campagna e il post scritti nel link che avete aperto.</li>
       <li><strong>Dati tecnici:</strong> indirizzo IP e tipo di browser. Li registra il servizio che ospita il sito, per pochi giorni.</li>
       <li><strong>I nostri appunti:</strong> a che punto siamo con la vostra richiesta e le note del team.</li>
-      <li><strong>La prova delle vostre scelte:</strong> data, ora e testo di ogni consenso, della revoca e della conferma dell'indirizzo.</li>
+      <li><strong>La prova delle vostre scelte:</strong> data, ora e testo di ogni consenso e di ogni revoca.</li>
     </ul>
 
     <h2 id="perche">Perché li usiamo</h2>
@@ -52,13 +55,15 @@
       <table>
         <thead><tr><th scope="col">A cosa servono</th><th scope="col">Su quale base</th></tr></thead>
         <tbody>
-          <tr><td>Iscrivervi al club, confermare che l'indirizzo email è vostro, con al massimo un promemoria, e darvi il book</td><td>Ce lo avete chiesto voi (art. 6.1.b del GDPR)</td></tr>
+          <tr><td>Iscrivervi al club, controllare che l'indirizzo email possa ricevere posta e darvi il book</td><td>Ce lo avete chiesto voi (art. 6.1.b del GDPR)</td></tr>
+          <tr><td>Sapere quando e dove vi sposate, per darvi scadenze e consigli adatti</td><td>Ce lo avete chiesto voi, iscrivendovi (art. 6.1.b)</td></tr>
           <tr><td>Mandarvi via email consigli e proposte per il matrimonio</td><td>Il vostro consenso, con la casella dedicata (art. 6.1.a)</td></tr>
           <tr><td>Ricontattarvi via email, telefono o WhatsApp per il vostro matrimonio</td><td>Il vostro consenso, con la casella dedicata (art. 6.1.a)</td></tr>
           <tr><td>Passare la vostra richiesta a location e fornitori di matrimoni</td><td>Il vostro consenso, con la casella dedicata (art. 6.1.a)</td></tr>
           <tr><td>Misurare le campagne con i cookie di Meta</td><td>Il vostro consenso, dal banner dei cookie (art. 6.1.a)</td></tr>
           <tr><td>Decidere quali coppie seguire per prime</td><td>Il nostro legittimo interesse a organizzare il lavoro (art. 6.1.f)</td></tr>
           <tr><td>Capire quali canali e campagne portano iscrizioni</td><td>Il nostro legittimo interesse a sapere cosa funziona (art. 6.1.f)</td></tr>
+          <tr><td>Passare Weddiny e le iscrizioni alla nuova società che lo gestirà</td><td>Il nostro legittimo interesse a continuare il servizio (art. 6.1.f)</td></tr>
           <tr><td>Far funzionare e proteggere il sito</td><td>Il nostro legittimo interesse alla sicurezza (art. 6.1.f)</td></tr>
           <tr><td>Conservare la prova dei consensi</td><td>Un obbligo di legge (art. 6.1.c e 7.1)</td></tr>
         </tbody>
@@ -83,18 +88,24 @@
       <li><strong>Google</strong>, che fornisce i caratteri tipografici e la nostra casella di posta: riceve l'indirizzo IP di chi apre la pagina e i messaggi che ci scrivete.</li>
       <li><strong>Meta</strong>, solo se accettate i cookie di misurazione. I dettagli sono nell'<a href="../cookie/">informativa cookie</a>.</li>
       <li><strong>Fornitori di matrimoni, solo con il vostro consenso:</strong> location, catering, fotografi e videomaker, fioristi, musicisti e DJ, altri servizi per il matrimonio. Ricevono i vostri contatti e i dettagli del matrimonio, e possono scrivervi o chiamarvi con una proposta. Potete chiederci a quali li abbiamo passati.</li>
+      <li><strong>La nuova società che gestirà Weddiny</strong>, dal momento del passaggio descritto qui sotto.</li>
     </ul>
     <p>Pubby, Vercel, Supabase e Brevo lavorano per nostro conto, come responsabili del trattamento.</p>
+
+    <h2 id="passaggio">Il passaggio a una nuova società</h2>
+    <p>Romarx Srls gestisce Weddiny in questa prima fase. Nel corso del 2027 prevediamo di passarlo a una nuova società, che diventerà titolare dei vostri dati al posto di Romarx Srls.</p>
+    <p>Riceverà i dati che abbiamo e li userà per gli stessi scopi e per la stessa durata scritti qui. I sì e i no che avete dato alle caselle restano gli stessi.</p>
+    <p>Prima del passaggio vi scriviamo via email, con il nome e i contatti della nuova società. Se non volete che i vostri dati passino, scriveteci a <a href="mailto:weddiny.info@gmail.com">weddiny.info@gmail.com</a>, anche da subito: li cancelliamo prima.</p>
 
     <h2 id="estero">I dati fuori dall'Unione europea</h2>
     <p>Pubby ha sede a San Marino. Vercel, Google e Meta hanno sede negli Stati Uniti, Supabase a Singapore e negli Stati Uniti. I trasferimenti si basano sulle clausole contrattuali standard della Commissione europea e, per le società americane che vi aderiscono, sul Data Privacy Framework tra Unione europea e Stati Uniti. Potete chiederci una copia delle garanzie.</p>
 
     <h2 id="durata">Per quanto tempo li teniamo</h2>
     <ul>
-      <li>Fino a 24 mesi dopo la data del matrimonio.</li>
+      <li>Fino a 24 mesi dopo la data del matrimonio. Contiamo dal primo giorno del mese che ci avete indicato.</li>
       <li>Se la data non c'è, fino a 24 mesi dall'iscrizione.</li>
     </ul>
-    <p>Se ci chiedete di cancellarli, lo facciamo prima.</p>
+    <p>Poi li cancelliamo in automatico. Se ce lo chiedete, lo facciamo prima.</p>
 
     <h2 id="diritti">I vostri diritti</h2>
     <p>Potete chiederci una copia dei dati, correggerli, cancellarli, limitarne l'uso, riceverli in un formato riutilizzabile o opporvi. Potete revocare un consenso in qualsiasi momento, senza effetti su quello che è già successo. In ogni email di consigli e proposte c'è il link per cancellarsi.</p>

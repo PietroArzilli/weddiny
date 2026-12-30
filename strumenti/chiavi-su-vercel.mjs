@@ -3,7 +3,10 @@
 
   Da lanciare la prima volta e ogni volta che si cambia la chiave segreta. Le chiavi passano da un programma
   all'altro senza comparire sullo schermo e senza finire in nessun file. Dopo serve un nuovo deploy.
+
+  Crea anche CRON_SECRET, la chiave con cui Vercel fa partire la cancellazione delle coppie dopo 24 mesi.
 */
+import { randomBytes } from 'node:crypto';
 import { lancia, salvaSuVercel } from './_vercel.mjs';
 
 const PROGETTO_SUPABASE = 'ymltvhdlhxbitbpsvpfv';
@@ -25,7 +28,8 @@ try {
     SUPABASE_URL: `https://${PROGETTO_SUPABASE}.supabase.co`,
     SUPABASE_PUBLISHABLE_KEY: trova('sb_publishable_'),
     SUPABASE_SECRET_KEY: trova('sb_secret_'),
-  }, { segrete: ['SUPABASE_SECRET_KEY'] });
+    CRON_SECRET: randomBytes(32).toString('base64url'),
+  }, { segrete: ['SUPABASE_SECRET_KEY', 'CRON_SECRET'] });
   console.log('Fatto. Ora serve un nuovo deploy.');
 } catch (err) {
   console.error('Non riuscito:', err.message);
